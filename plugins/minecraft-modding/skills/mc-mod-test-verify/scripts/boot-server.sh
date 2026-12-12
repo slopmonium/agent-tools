@@ -129,7 +129,8 @@ echo "$LOG" > "$STATE/log"
 echo "booting: $CMD  (log: $LOG)"
 # setsid: the server survives the end of this script in -k mode. Inside, $! is the server stage's pid (the
 # last stage of the pipeline), so "alive" goes false as soon as the server exits even though tail lingers.
-setsid bash -c 'tail -f "$1" | exec $2 > "$3" 2>&1 & echo $! > "$4"; wait' _ "$FIFO" "$CMD" "$LOG" "$STATE/pid" &
+setsid bash -c 'tail -f "$1" | exec $2 > "$3" 2>&1 & echo $! > "$4"; wait' _ "$FIFO" "$CMD" "$LOG" "$STATE/pid" \
+  < /dev/null > /dev/null 2>&1 &   # detach from our stdout, or "boot-server.sh -k | tail" never sees EOF
 for _ in 1 2 3 4 5; do [ -s "$STATE/pid" ] && break; sleep 0.2; done
 trap 'echo "interrupted"; cleanup; exit 130' INT TERM
 

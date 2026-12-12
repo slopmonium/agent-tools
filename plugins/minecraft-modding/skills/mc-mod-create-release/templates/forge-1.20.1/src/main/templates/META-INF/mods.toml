@@ -1,4 +1,4 @@
-# Expanded by the generateModMetadata task in build.gradle; ${...} come from gradle.properties.
+# Expanded by the generateModMetadata task in build.gradle; placeholders come from gradle.properties.
 modLoader="javafml"
 loaderVersion="${loader_version_range}"
 license="${mod_license}"

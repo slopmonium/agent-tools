@@ -1,0 +1,18 @@
+# src/screenshots/resources/META-INF/mods.toml (Forge 1.20.1; frequency-lens used exactly this shape).
+# NeoForge uses META-INF/neoforge.mods.toml with the same keys (unverified for 26.x).
+modLoader="javafml"
+loaderVersion="[47,)"
+license="MIT"
+
+[[mods]]
+modId="mymod_shots"
+version="1.0.0"
+displayName="MyMod Screenshot Harness (dev only)"
+description='''Builds a demo scene and captures screenshots. Development use only; never shipped.'''
+
+[[dependencies.mymod_shots]]
+    modId="mymod"
+    mandatory=true
+    versionRange="*"
+    ordering="AFTER"
+    side="CLIENT"

@@ -1,0 +1,68 @@
+// Dev-only screenshot source set + run config. Copy the relevant block into build.gradle.
+// Replace mymod / mymod_shots / mymod.shots with your ids. The release jar never contains src/screenshots.
+// Files: src/screenshots/java/.../ShotDirector.java and src/screenshots/resources/META-INF/mods.toml
+// (templates/screenshots-mods.toml). Run headless (see SKILL.md):
+//   xvfb-run -a -s "-screen 0 1600x900x24 +extension GLX" ./gradlew --no-daemon runScreenshots
+// Screenshots land in run-screenshots/screenshots/.
+
+// ---- A) ModDevGradle legacyforge (net.neoforged.moddev.legacyforge, Forge 1.20.1), as in frequency-lens ----
+sourceSets {
+    screenshots {
+        compileClasspath += sourceSets.main.output
+        runtimeClasspath += sourceSets.main.output
+    }
+}
+configurations {
+    screenshotsCompileClasspath.extendsFrom compileClasspath
+    screenshotsRuntimeClasspath.extendsFrom runtimeClasspath
+}
+legacyForge {
+    enable {
+        forgeVersion = "${minecraft_version}-${forge_version}"
+        enabledSourceSets = [sourceSets.main, sourceSets.screenshots]
+    }
+    mods {
+        "${mod_id}" { sourceSet(sourceSets.main) }
+        mymod_shots { sourceSet(sourceSets.screenshots) }
+    }
+    runs {
+        screenshots {                       // task: runScreenshots
+            client()
+            gameDirectory = project.file('run-screenshots')
+            programArguments.addAll '--width', '1600', '--height', '900'
+            systemProperty 'mymod.shots', 'true'
+            loadedMods = [mods."${mod_id}", mods.mymod_shots]
+        }
+    }
+}
+
+// ---- B) ForgeGradle 6 (net.minecraftforge.gradle), as in crafty-storage-bus ----
+// There the director sits in the gametest source set and is part of the main mod (no second mods.toml);
+// it uses @Mod.EventBusSubscriber(modid = MOD_ID, value = Dist.CLIENT) with a static tick handler instead.
+/*
+sourceSets {
+    screenshots {
+        compileClasspath += sourceSets.main.output + sourceSets.main.compileClasspath
+        runtimeClasspath += sourceSets.main.output + sourceSets.main.runtimeClasspath
+    }
+}
+minecraft {
+    runs {
+        screenshotClient {                  // task: runScreenshotClient
+            parent runs.client
+            workingDirectory project.file('run-screenshots')
+            property 'mymod.shots', 'true'
+            args '--width', '1600', '--height', '900'
+            mods {
+                mymod_shots { source sourceSets.screenshots }
+            }
+        }
+    }
+}
+*/
+
+// ---- C) NeoForge 26.x (ModDevGradle net.neoforged.moddev): unverified sketch, same idea ----
+// neoForge { mods { mymod_shots { sourceSet(sourceSets.screenshots) } }
+//            runs { screenshots { client(); gameDirectory = project.file('run-screenshots')
+//                                 systemProperty 'mymod.shots', 'true' } } }
+// Needs JDK 25 (JAVA_HOME=/usr/lib/jvm/java-25-openjdk-amd64 in the 26.3 session) and the Vulkan recipe in SKILL.md.
