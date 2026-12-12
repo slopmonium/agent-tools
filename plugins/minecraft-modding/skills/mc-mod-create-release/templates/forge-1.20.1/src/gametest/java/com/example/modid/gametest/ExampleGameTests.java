@@ -9,7 +9,8 @@ import net.minecraftforge.gametest.GameTestHolder;
 import net.minecraftforge.gametest.PrefixGameTestTemplate;
 
 // Dev-only: lives in src/gametest, never in the release jar. Run with ./gradlew runGameTestServer.
-// Custom structures go in src/gametest/resources/data/<modid>/structures/<name>.nbt.
+// Templates resolve to <modid>:<name> (because of @PrefixGameTestTemplate(false)), i.e.
+// src/gametest/resources/data/<modid>/structures/<name>.nbt. "empty" is an 8x4x8 air structure (from crafty-storage-bus) shipped with the template.
 @GameTestHolder(ExampleMod.MOD_ID)
 @PrefixGameTestTemplate(false)
 public final class ExampleGameTests {

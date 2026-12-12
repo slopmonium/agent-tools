@@ -20,7 +20,7 @@ Template contents:
 - `build.gradle`, `gradle.properties`, `settings.gradle`, `.gitignore`.
 - `src/main/templates/META-INF/mods.toml` (Forge) or `neoforge.mods.toml` (NeoForge), expanded by the `generateModMetadata` task from `gradle.properties`.
 - A minimal `@Mod` class in `src/main/java/com/example/modid/`.
-- Forge only: `src/main/resources/pack.mcmeta` (pack_format 15), and the dev-only source sets `src/gametest` (GameTests, merged into the main mod in dev runs) and `src/screenshots` (a separate `modid_shots` dev mod with its own static mods.toml).
+- Forge only: `src/main/resources/pack.mcmeta` (pack_format 15), and the dev-only source sets `src/gametest` (GameTests, merged into the main mod in dev runs; ships an `empty` 8x4x8 structure) and `src/screenshots` (a separate `modid_shots` dev mod with its own static mods.toml).
 - No Gradle wrapper. Generate it (`gradle wrapper --gradle-version <ver>`) or copy `gradlew`, `gradlew.bat`, `gradle/wrapper/` from a sibling mod and set `distributionUrl` to the Gradle version above.
 
 ### Placeholders to replace
@@ -34,7 +34,7 @@ Template contents:
 | `JAVA_VERSION`, `ARTIFACT_NAME`, `RELEASE_TITLE` | `env:` at the top of `build.yml` |
 
 Quick rename after copying (check the diff afterwards):
-`grep -rlI --exclude-dir=.git --exclude-dir=.gradle 'modid' . | xargs sed -i 's/com\.example\.modid/net.you.yourmod/g; s/modid/yourmod/g'`, then `git mv src/main/java/com/example/modid ...` for each source set.
+`grep -rlI --exclude-dir=.git --exclude-dir=.gradle 'modid' . | xargs sed -i 's/com\.example\.modid/net.you.yourmod/g; s/modid/yourmod/g'`, then move the `com/example/modid` package directory in each source set, and (Forge) `src/gametest/resources/data/modid` to the new mod id.
 
 ### Compat dependencies
 - Forge: dependencies go through `fg.deobf(...)`. Required: `implementation` + `mandatory=true`. Optional: `compileOnly` + dev `runtimeOnly` (skipped with `-PnoCompatMods`) + `mandatory=false`, and guard calls with `ModList.get().isLoaded(...)`. Modrinth mods: `maven.modrinth:<slug>:<version>` behind an `exclusiveContent` filter.
@@ -81,5 +81,8 @@ Known pitfall, fixed in the template: `softprops/action-gh-release` "create rele
 - Cloud sessions get HTTP 403 pushing tags. Ask the user to publish a release on GitHub (Releases, Draft a new release, tag `vX.Y.Z`, target `main`); the workflow then attaches the jar. Afterwards confirm with `gh release view vX.Y.Z` that the jar is attached.
 - If a release changes the network protocol, say so: server and clients need the same jar.
 
-## Verification status
-VERIFICATION_PLACEHOLDER
+## Verification status (Dec 2026)
+- Verified in a cloud container: both templates as shipped build with `-Pmod_version=1.2.3` (Forge: JDK 17, Gradle 8.8, Forge 47.4.29 -> `modid-1.2.3.jar`; NeoForge: JDK 25, Gradle 9.2.1, NeoForge 26.3.0.118 -> `modid-26.3-1.2.3.jar`). Each jar has only the `@Mod` class, the expanded mods.toml (version 1.2.3) and, for Forge, pack.mcmeta. Forge `gametest`/`screenshots` compile, and `runGameTestServer` passes the example test.
+- Not verified: `runClient`/`runScreenshots` for either template; the commented compat-dependency examples; NeoForge GameTests/extra source sets (item-callouts had none); the workflow on GitHub itself (YAML parsed with `yaml.safe_load`, and the version regex and prerelease logic were checked in bash only).
+- NeoForge versions are what item-callouts used (recovered from its session transcript); newer 26.x builds may need a different ModDevGradle or Gradle version.
+- Template gotcha: `expand` treats every `$` in a mods.toml template as Groovy, comments included. A literal `${...}` in a comment fails the build.

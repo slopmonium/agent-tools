@@ -1,5 +1,5 @@
 // Forge 1.20.1 (ForgeGradle 6, Java 17). Template derived from slopmonium/crafty-storage-bus.
-// Replace: mod properties in gradle.properties, package com.example.modid, MODID_shots (dev-only screenshot mod id).
+// Replace: mod properties in gradle.properties, package com.example.modid, modid_shots (dev-only screenshot mod id).
 plugins {
     id 'eclipse'
     id 'idea'
