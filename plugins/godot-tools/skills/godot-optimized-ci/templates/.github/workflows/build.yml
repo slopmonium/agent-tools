@@ -1,0 +1,383 @@
+# Builds @TITLE@ for Linux, Windows and the web. (macOS is switched off:
+# see the template matrix below.)
+#
+# 1. Checks build/@GAME@.gdbuild (the list of engine classes left out of the
+#    templates) is up to date with the project.
+# 2. Builds size-minimised Godot export templates from source on each OS
+#    (build/build-template.sh, build/custom.py), or takes them from the cache
+#    when nothing that goes into them has changed (see "Template cache").
+# 3. Exports the game with the official Godot editor and those templates,
+#    and smoke-tests the Linux build.
+# 4. On a v* tag, publishes a GitHub release with checksums and build
+#    provenance attestations, and puts the web version on GitHub Pages.
+#
+# Supply chain: only GitHub-owned actions, each pinned to a full commit SHA
+# (Dependabot keeps them current). Godot's source is fetched by commit id, the
+# Godot editor, SCons and Emscripten are checked against pinned hashes
+# (build/versions.env, build/requirements.txt), and nothing else is downloaded.
+#
+# Template cache: templates are cached under a hash of every file that goes
+# into them (the pinned Godot commit, build options, build profile and build
+# scripts), so a new release reuses them until one of those changes. GitHub
+# keeps a tag run's cache to that one tag, so tag runs only read the cache,
+# and runs on main fill it: a tag run can read main's cache. Cache entries
+# not used for 7 days are dropped, so a scheduled run on main reads them
+# twice a week (and rebuilds any that are missing). To force a fresh build,
+# delete the template-* entries under Actions > Caches.
+
+name: Build
+
+# Runs for version tags (v1.2.3), which also publish a release. On main it
+# runs only to build and cache templates: when a push changes what goes into
+# them, and on the schedule below (which builds nothing new while the cache
+# is current). It can also be started by hand from the Actions tab (Run
+# workflow) to try a build without releasing it.
+on:
+  push:
+    tags: ["v*"]
+    branches: [main]
+    # Only for pushes to main: GitHub doesn't apply path filters to tags.
+    paths:
+      - build/versions.env
+      - build/requirements.txt
+      - build/custom.py
+      - build/@GAME@.gdbuild
+      - build/build-template.sh
+      - build/get-emsdk.sh
+      - .github/workflows/build.yml
+  schedule:
+    # Mondays and Thursdays, so no cached template goes 7 days unused.
+    - cron: "17 4 * * 1,4"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: ${{ !startsWith(github.ref, 'refs/tags/') }}
+
+defaults:
+  run:
+    # Explicit bash runs with -eo pipefail, on every OS (Git Bash on Windows).
+    shell: bash
+
+jobs:
+  build-profile:
+    name: Check build profile
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+
+      - name: Get Godot editor
+        run: |
+          godot=$(bash build/get-godot-editor.sh "$RUNNER_TEMP/godot")
+          echo "GODOT=$godot" >> "$GITHUB_ENV"
+
+      - name: Regenerate build/@GAME@.gdbuild
+        run: |
+          "$GODOT" --headless --path . --import
+          "$GODOT" --headless --path . --script res://build/detect_classes.gd -- build/@GAME@.gdbuild
+
+      - name: Compare with the committed profile
+        run: |
+          if ! git diff --exit-code build/@GAME@.gdbuild; then
+            echo "::error file=build/@GAME@.gdbuild::The project uses engine classes that build/@GAME@.gdbuild leaves out (or no longer needs some it keeps). Regenerate it as described in docs/building.md and commit it."
+            exit 1
+          fi
+
+  template:
+    name: Template (${{ matrix.platform }})
+    needs: build-profile
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 90
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          # The oldest supported Ubuntu, for an old glibc baseline (as Godot's CI).
+          #@if linux
+          - platform: linuxbsd
+            os: ubuntu-22.04
+          #@endif
+          #@if windows
+          - platform: windows
+            os: windows-2025
+          #@endif
+          #@if macos
+          - platform: macos
+            os: macos-26
+          #@endif
+          #@if web
+          - platform: web
+            os: ubuntu-24.04
+          #@endif
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+
+      # A tag run finds main's entries here (it has no cache of its own).
+      - name: Restore template from cache
+        id: cache
+        uses: actions/cache/restore@v6
+        with:
+          path: build/templates
+          key: template-${{ matrix.platform }}-${{ matrix.os }}-${{ hashFiles('build/versions.env', 'build/requirements.txt', 'build/custom.py', 'build/@GAME@.gdbuild', 'build/build-template.sh', 'build/get-emsdk.sh') }}
+
+      - name: Set up Python
+        if: steps.cache.outputs.cache-hit != 'true'
+        uses: actions/setup-python@v7
+        with:
+          python-version: "3.13"
+
+      - name: Install SCons
+        if: steps.cache.outputs.cache-hit != 'true'
+        run: |
+          python -m pip install --disable-pip-version-check --require-hashes --only-binary :all: --no-deps -r build/requirements.txt
+
+      - name: Build template
+        if: steps.cache.outputs.cache-hit != 'true'
+        env:
+          PLATFORM: ${{ matrix.platform }}
+        # Godot's source goes next to the checkout, not in it. On failure, the
+        # end of the log is also shown as an error annotation on the run.
+        run: |
+          if [ "$PLATFORM" = web ]; then
+            # shellcheck disable=SC1090
+            source "$(bash build/get-emsdk.sh "$RUNNER_TEMP/emsdk")"
+          fi
+          status=0
+          bash build/build-template.sh "$PLATFORM" ../godot-build build/templates 2>&1 | tee template.log || status=$?
+          if [ "$status" -ne 0 ]; then
+            echo "::error title=Template build failed::$(tail -n 40 template.log | tr -d '\r' | sed 's/%/%25/g' | awk '{printf "%s%%0A", $0}')"
+          fi
+          exit "$status"
+
+      # Not from tag runs: an entry saved there could only be used by that tag.
+      - name: Save template to cache
+        if: ${{ steps.cache.outputs.cache-hit != 'true' && !startsWith(github.ref, 'refs/tags/') }}
+        uses: actions/cache/save@v6
+        with:
+          path: build/templates
+          key: ${{ steps.cache.outputs.cache-primary-key }}
+
+      - name: Upload template
+        if: github.event_name != 'schedule'
+        uses: actions/upload-artifact@v7
+        with:
+          name: template-${{ matrix.platform }}
+          path: build/templates/
+          if-no-files-found: error
+          retention-days: 7
+
+  export:
+    name: Export
+    # Scheduled runs only keep the template cache fresh.
+    if: github.event_name != 'schedule'
+    needs: template
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+
+      - name: Download templates
+        uses: actions/download-artifact@v8
+        with:
+          pattern: template-*
+          path: build/templates
+          merge-multiple: true
+
+      - name: Get Godot editor
+        run: |
+          godot=$(bash build/get-godot-editor.sh "$RUNNER_TEMP/godot")
+          echo "GODOT=$godot" >> "$GITHUB_ENV"
+
+      - name: Export
+        run: |
+#@if linux
+          chmod +x build/templates/godot.linuxbsd.template_release.x86_64
+#@endif
+          mkdir -p dist/linux dist/windows dist/web
+          "$GODOT" --headless --path . --import
+          export_preset() {
+            local status=0
+            "$GODOT" --headless --path . --export-release "$1" "$2" 2>&1 | tee export.log || status=$?
+            if [ "$status" -ne 0 ]; then
+              echo "::error title=$1 export failed::$(tail -n 40 export.log | sed 's/%/%25/g' | awk '{printf "%s%%0A", $0}')"
+              return "$status"
+            fi
+          }
+#@if linux
+          export_preset "@PRESET_LINUX@" dist/linux/@SLUG@.x86_64
+#@endif
+#@if windows
+          export_preset "@PRESET_WINDOWS@" dist/windows/@SLUG@.exe
+#@endif
+#@if web
+          export_preset "@PRESET_WEB@" dist/web/index.html
+#@endif
+#@if dpi
+          # Per-monitor DPI awareness (see the script for why).
+          python3 build/windows-dpi-manifest.py dist/windows/@SLUG@.exe
+#@endif
+          if [ -f build/templates/macos.zip ]; then
+            mkdir -p dist/macos
+            export_preset "@PRESET_MACOS@" dist/macos/@SLUG@-macos.zip
+          fi
+          ls -l dist/*
+
+#@if linux
+      - name: Smoke test (Linux)
+        run: |
+          # Runs the game for 240 frames without a display. Godot exits 0 even
+          # after script errors, so look for them in the output too.
+          timeout 120 dist/linux/@SLUG@.x86_64 --headless --quit-after 240 2>&1 | tee smoke.log
+          if grep -E "SCRIPT ERROR|^ERROR|Parse Error" smoke.log; then
+            echo "::error::The Linux build logged errors on startup."
+            exit 1
+          fi
+
+#@endif
+#@if web
+      - name: Smoke test (web)
+        run: |
+          # Opens the web build in headless Chrome and waits for the game to
+          # start (the loading screen goes away), failing on any error. The
+          # flag gives the runner's Node 20 its WebSocket (built in from 22).
+          node --experimental-websocket build/web-smoke-test.mjs dist/web
+
+#@endif
+      - name: Package
+        run: |
+          mkdir -p packages
+#@if linux
+          tar -C dist/linux -czf packages/@SLUG@-linux-x86_64.tar.gz @SLUG@.x86_64
+#@endif
+#@if windows
+          (cd dist/windows && zip -q -X ../../packages/@SLUG@-windows-x86_64.zip @SLUG@.exe)
+#@endif
+#@if web
+          (cd dist/web && zip -q -X -r ../../packages/@SLUG@-web.zip .)
+#@endif
+          if [ -f dist/macos/@SLUG@-macos.zip ]; then
+            cp dist/macos/@SLUG@-macos.zip packages/@SLUG@-macos-universal.zip
+          fi
+          (cd packages && sha256sum -- * > SHA256SUMS.txt && cat SHA256SUMS.txt)
+
+#@if linux
+      - name: Upload Linux build
+        uses: actions/upload-artifact@v7
+        with:
+          name: @SLUG@-linux-x86_64
+          path: packages/@SLUG@-linux-x86_64.tar.gz
+          if-no-files-found: error
+
+#@endif
+#@if windows
+      - name: Upload Windows build
+        uses: actions/upload-artifact@v7
+        with:
+          name: @SLUG@-windows-x86_64
+          path: packages/@SLUG@-windows-x86_64.zip
+          if-no-files-found: error
+
+#@endif
+      - name: Upload macOS build
+        if: hashFiles('packages/@SLUG@-macos-universal.zip') != ''
+        uses: actions/upload-artifact@v7
+        with:
+          name: @SLUG@-macos-universal
+          path: packages/@SLUG@-macos-universal.zip
+          if-no-files-found: error
+
+#@if web
+      - name: Upload web package
+        uses: actions/upload-artifact@v7
+        with:
+          name: @SLUG@-web
+          path: packages/@SLUG@-web.zip
+          if-no-files-found: error
+
+      - name: Upload web build
+        if: startsWith(github.ref, 'refs/tags/v')
+        uses: actions/upload-pages-artifact@v5
+        with:
+          path: dist/web
+
+#@endif
+      - name: Upload release files
+        if: startsWith(github.ref, 'refs/tags/v')
+        uses: actions/upload-artifact@v7
+        with:
+          name: release
+          path: packages/
+          if-no-files-found: error
+          retention-days: 7
+
+  release:
+    name: Release
+    if: startsWith(github.ref, 'refs/tags/v')
+    needs: export
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      contents: write # Create the release.
+      id-token: write # Sign the provenance attestations...
+      attestations: write # ...and store them.
+    steps:
+      - name: Download release files
+        uses: actions/download-artifact@v8
+        with:
+          name: release
+          path: packages
+
+      - name: Attest build provenance
+        uses: actions/attest-build-provenance@v4
+        with:
+          subject-path: packages/@SLUG@-*
+
+      - name: Publish release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ github.ref_name }}
+        run: |
+          files=(packages/@SLUG@-* packages/SHA256SUMS.txt)
+          # If the release was made on GitHub first (which also makes the tag),
+          # add the files to it. Files it already has are not replaced: the
+          # upload fails instead.
+          if gh release view "$TAG" --repo "$GITHUB_REPOSITORY" > /dev/null 2>&1; then
+            gh release upload "$TAG" --repo "$GITHUB_REPOSITORY" "${files[@]}"
+          else
+            gh release create "$TAG" --repo "$GITHUB_REPOSITORY" --title "@TITLE@ $TAG" --generate-notes "${files[@]}"
+          fi
+
+#@if web
+  pages:
+    name: Web version (GitHub Pages)
+    if: startsWith(github.ref, 'refs/tags/v')
+    needs: export
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      pages: write # Deploy to Pages...
+      id-token: write # ...which checks this run's identity.
+    environment:
+      name: github-pages
+      url: ${{ steps.deploy.outputs.page_url }}
+    concurrency:
+      group: pages
+      cancel-in-progress: false
+    steps:
+      - name: Deploy
+        id: deploy
+        uses: actions/deploy-pages@v5
+#@endif

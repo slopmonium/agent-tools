@@ -1,0 +1,64 @@
+---
+name: godot-optimized-ci
+description: Set up size-optimized, pinned, cached GitHub Actions CI/CD for any Godot 4 (GDScript) project and any Godot release: custom export templates compiled from source with unused engine features and classes removed, smoke tests, and tag-triggered GitHub releases (plus GitHub Pages for web). Use when asked to add Godot builds/CI/release automation, shrink a Godot export, or update the pinned Godot version of such a setup.
+---
+
+# Optimized Godot CI/CD
+
+Generalized from slopmonium/slime-pet (Godot 4.7.2, Linux 73.5 MB -> 18.6 MB template). The scripts reproduce that project's pins and option set when pointed at it; they have been run end to end only as noted under "Verified".
+
+Read `references/playbook.md` for the reasoning, option gotchas, cache design and troubleshooting. This file is the procedure.
+
+## 1. Ask only what you can't find out
+Platforms to ship (linux, windows, web, macos), whether releases go to GitHub Releases and/or Pages (web), and the Godot version if the project doesn't say (`config/features` in project.godot gives the minor version; the user picks the patch). Everything else comes from the project. GDScript only: stop if there is a `.csproj`.
+
+The project needs an `export_presets.cfg` with a preset per platform (create them in the editor first if missing).
+
+## 2. Scaffold
+```bash
+python3 -I scripts/scaffold.py <project dir> --godot 4.7.2 \
+    [--platforms linux,windows,web] [--game snake_name] [--title "Display Name"] \
+    [--generate-profile] [--dpi] [--force]
+```
+It writes `build/` (scripts, `versions.env`, `requirements.txt`, `custom.py`, `detect_classes.gd`), `.github/workflows/build.yml`, `.github/dependabot.yml`, edits `export_presets.cfg` and `.gitignore`, pins the Actions to commit SHAs, and with `--generate-profile` downloads the official editor and writes `build/<game>.gdbuild`. It commits nothing. Network needed: github.com, raw.githubusercontent.com, pypi.org, and (web) storage.googleapis.com.
+
+The individual tools, usable alone:
+| Script | Does |
+|---|---|
+| `resolve_godot.py <ver> [--web] --out DIR` | Commit of the tag, editor SHA-512, SCons version + wheel SHA-256 (what Godot's own CI uses), and for web the Emscripten/emsdk/Node pins |
+| `audit_project.py <proj> --emit custom.py` | Step 1 of the playbook: which engine features the project uses, drafts the SCons profile |
+| `check_options.py <godot src> custom.py --fix` | Flags options that don't exist in that Godot version (physics-disable options, `sdl`, `wayland` ... differ by version) |
+| `pin_actions.py <workflow>` | `uses: x@vN` -> `@<sha> # vN.x.y` |
+
+## 3. Review what the audit guessed
+Open `build/custom.py`. Lines marked `CANDIDATE` (e.g. `disable_advanced_gui`) are off by default because they fail silently when wrong (slime-pet's right-click menu needed advanced GUI although no script names a PopupMenu). Things the audit cannot see: GDExtensions, `ClassDB.instantiate(name)`, data-driven features. Ask the user about audio/gamepad/accessibility needs the project may add later.
+
+## 4. Generate the build profile (if not done with --generate-profile)
+```bash
+EDITOR=$(bash build/get-godot-editor.sh /tmp/godot)
+$EDITOR --headless --path . --import
+$EDITOR --headless --path . --script res://build/detect_classes.gd -- build/<game>.gdbuild
+```
+Run it twice and `git diff`: it must be deterministic. CI regenerates it and fails when it is stale, so tell the user to regenerate it whenever the game starts using a new engine class.
+
+## 5. Verify before calling it done (playbook step 8)
+A Linux container is enough for Linux and web:
+1. `bash build/build-template.sh linuxbsd ../godot-build build/templates` from a clean dir (needs `build-essential pkg-config libx11-dev libxcursor-dev libxinerama-dev libxi-dev libxrandr-dev libgl-dev libudev-dev`; ~minutes on 4 cores).
+2. Export with the official editor and run the headless smoke test (the workflow's commands).
+3. **Run the whole game** on the custom template under Xvfb, driving every screen, and compare screenshots with the official template. Missing icons, fonts, menus are classes/modules left out. This step is not optional.
+4. Push to a branch and start the workflow by hand (workflow_dispatch) before tagging.
+After the first `main` run, check Actions > Caches has one `template-*` entry per platform.
+
+## 6. Hand over
+Tell the user (cloud sessions cannot do these):
+- Create the release tag `vX.Y.Z` on GitHub (tag pushes from sessions get 403); the workflow adds files to a release that already exists.
+- Web: Settings > Pages > Source = GitHub Actions, and a `v*` **tag** rule on the `github-pages` environment.
+- Unsigned Windows/macOS builds: SmartScreen "More info > Run anyway"; macOS right-click > Open.
+- macOS is optional (`--platforms ...,macos`): hosted macOS runners were often unavailable.
+
+## Updating Godot later
+Re-run `resolve_godot.py <new version> --out build`, then `check_options.py` on the new source, regenerate the profile with the new editor, re-run verification. Update the Windows DPI manifest script if used (it fails loudly if Godot's manifest changed).
+
+## Verified / not verified
+- Verified: `resolve_godot.py` for 4.7.2 reproduces slime-pet's commit, editor hash, SCons wheel hash, Emscripten release and archive hash exactly (emsdk is pinned at Emscripten's release tag, so its commit and Node.js version differ from slime-pet's newer emsdk commit). `audit_project.py` yields the same option set as slime-pet's hand-written `custom.py`. `pin_actions.py` reproduces slime-pet's SHAs. `check_options.py` accepts all options on 4.7.2 and flags the missing ones on 4.2.2. `scaffold.py --generate-profile` ran on a toy project with 4.7.2 (editor download, import, profile).
+- See the end-to-end build result in the final report for the demo project; anything not listed above is unverified: Windows/macOS/web template builds, the workflow on GitHub Actions, the web smoke test with the stock HTML shell, Godot versions other than 4.7.2 and 4.2.2 for option checks, `detect_classes.gd` on Godot older than 4.7 (it uses ClassDB methods that may not exist).

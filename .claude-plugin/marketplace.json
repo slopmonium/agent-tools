@@ -13,6 +13,11 @@
       "name": "minecraft-modding",
       "source": "./plugins/minecraft-modding",
       "description": "Create, test, screenshot, debug and release Minecraft mods"
+    },
+    {
+      "name": "godot-tools",
+      "source": "./plugins/godot-tools",
+      "description": "Size-optimized, pinned CI/CD for Godot 4 projects"
     }
   ]
 }

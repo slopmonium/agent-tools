@@ -1,0 +1,15 @@
+# Keeps the SHA-pinned GitHub Actions in .github/workflows current. The wait
+# before proposing a new release gives time for a compromised one to be
+# caught. SCons (build/requirements.txt) is pinned to the version Godot's own
+# CI uses and is updated together with Godot by hand.
+version: 2
+updates:
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: monthly
+    cooldown:
+      default-days: 7
+    groups:
+      actions:
+        patterns: ["*"]

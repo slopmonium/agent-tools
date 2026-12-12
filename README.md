@@ -14,6 +14,8 @@ plugins/minecraft-modding/             Minecraft mod skills (separate plugin)
   skills/mc-mod-create-release/        scaffold + tag-triggered CI/CD
   skills/mc-mod-test-verify/           GameTests, server boot, world control, screenshots
   skills/mc-mod-debug/                 logs, profiling, audio verification
+plugins/godot-tools/                   Godot tools (separate plugin)
+  skills/godot-optimized-ci/           size-optimized pinned CI/CD for any Godot 4 version
 ```
 
 ## Use it in a project
@@ -29,7 +31,8 @@ Enable only the plugins a project needs (drop the `minecraft-modding` line for n
   },
   "enabledPlugins": {
     "agent-tools@agent-tools": true,
-    "minecraft-modding@agent-tools": true
+    "minecraft-modding@agent-tools": true,
+    "godot-tools@agent-tools": true
   }
 }
 ```
