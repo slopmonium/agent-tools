@@ -1,0 +1,11 @@
+{
+  "name": "agent-tools",
+  "owner": { "name": "slopmonium" },
+  "plugins": [
+    {
+      "name": "agent-tools",
+      "source": "./plugins/agent-tools",
+      "description": "Shared skills and reference docs for use across any repository"
+    }
+  ]
+}
