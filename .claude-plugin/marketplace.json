@@ -1,11 +1,18 @@
 {
   "name": "agent-tools",
-  "owner": { "name": "slopmonium" },
+  "owner": {
+    "name": "slopmonium"
+  },
   "plugins": [
     {
       "name": "agent-tools",
       "source": "./plugins/agent-tools",
       "description": "Shared skills and reference docs for use across any repository"
+    },
+    {
+      "name": "minecraft-modding",
+      "source": "./plugins/minecraft-modding",
+      "description": "Create, test, screenshot, debug and release Minecraft mods"
     }
   ]
 }

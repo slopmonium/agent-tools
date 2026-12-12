@@ -10,11 +10,15 @@ plugins/agent-tools/                   the plugin
   .claude-plugin/plugin.json
   skills/repo-survey/                  example skill with a bundled script
   skills/shared-docs/                  cross-project docs, loaded on demand
+plugins/minecraft-modding/             Minecraft mod skills (separate plugin)
+  skills/mc-mod-create-release/        scaffold + tag-triggered CI/CD
+  skills/mc-mod-test-verify/           GameTests, server boot, world control, screenshots
+  skills/mc-mod-debug/                 logs, profiling, audio verification
 ```
 
 ## Use it in a project
 
-Commit this to the project's `.claude/settings.json`; cloud and local sessions then install the plugin automatically:
+Enable only the plugins a project needs (drop the `minecraft-modding` line for non-Minecraft repos). Commit this to the project's `.claude/settings.json`; cloud and local sessions then install the plugin automatically:
 
 ```json
 {
@@ -24,7 +28,8 @@ Commit this to the project's `.claude/settings.json`; cloud and local sessions t
     }
   },
   "enabledPlugins": {
-    "agent-tools@agent-tools": true
+    "agent-tools@agent-tools": true,
+    "minecraft-modding@agent-tools": true
   }
 }
 ```
