@@ -1,5 +1,7 @@
 # agent-tools
 
+<img src="assets/icon.png" alt="icon" width="92" align="right">
+
 A Claude Code plugin marketplace with shared skills and reference docs for use across any repository.
 
 ## Layout
