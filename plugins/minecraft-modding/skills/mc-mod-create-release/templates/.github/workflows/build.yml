@@ -1,0 +1,106 @@
+# Build the mod jar on every push/PR; on a v* tag, publish it to a GitHub release.
+# Copy to .github/workflows/build.yml and set the three env values below.
+# Derived from slopmonium/frequency-lens (version handling) and slopmonium/crafty-storage-bus (release step).
+name: Build
+
+on:
+  push:
+    branches: [main]
+    tags: ['v*']
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+env:
+  JAVA_VERSION: '17'          # '17' for Forge 1.20.1, '25' for NeoForge 26.x
+  ARTIFACT_NAME: modid        # usually the mod_id; the artifact is "<ARTIFACT_NAME>-<version>"
+  RELEASE_TITLE: Example Mod  # release title is "<RELEASE_TITLE> <version>"
+
+jobs:
+  build:
+    name: Build mod jar
+    runs-on: ubuntu-latest
+    outputs:
+      version: ${{ steps.version.outputs.version }}
+    steps:
+      - name: Check out
+        uses: actions/checkout@v4
+
+      - name: Set up JDK
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: ${{ env.JAVA_VERSION }}
+
+      # Also validates the Gradle wrapper jar checksum.
+      - name: Set up Gradle
+        uses: gradle/actions/setup-gradle@v4
+
+      - name: Determine version
+        id: version
+        env:
+          REF_TYPE: ${{ github.ref_type }}
+          REF_NAME: ${{ github.ref_name }}
+        run: |
+          if [ "$REF_TYPE" = "tag" ]; then
+            version="${REF_NAME#v}"
+            if ! printf '%s' "$version" | grep -Eq '^[0-9]+\.[0-9]+\.[0-9]+([-+][0-9A-Za-z.-]+)?$'; then
+              echo "::error::Tag '$REF_NAME' is not a version tag like v1.2.3"
+              exit 1
+            fi
+          else
+            version="$(grep -E '^mod_version=' gradle.properties | cut -d= -f2 | tr -d '[:space:]')"
+          fi
+          if [ -z "$version" ]; then
+            echo "::error::Could not determine the version (no mod_version in gradle.properties?)"
+            exit 1
+          fi
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+          echo "Building version $version"
+
+      - name: Build
+        env:
+          MOD_VERSION: ${{ steps.version.outputs.version }}
+        run: |
+          chmod +x gradlew
+          ./gradlew build -Pmod_version="$MOD_VERSION" --no-daemon
+
+      - name: Upload jar
+        uses: actions/upload-artifact@v4
+        with:
+          name: ${{ env.ARTIFACT_NAME }}-${{ steps.version.outputs.version }}
+          path: build/libs/*.jar
+          if-no-files-found: error
+
+  release:
+    name: Publish GitHub release
+    needs: build
+    if: github.ref_type == 'tag'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - name: Download jar
+        uses: actions/download-artifact@v4
+        with:
+          name: ${{ env.ARTIFACT_NAME }}-${{ needs.build.outputs.version }}
+          path: dist
+
+      # Works whether the tag was pushed from git (creates the release) or the release was first made on
+      # GitHub's "Draft a new release" page (attaches the jar to the existing release).
+      - name: Create release or attach jar
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ github.ref_name }}
+          VERSION: ${{ needs.build.outputs.version }}
+        run: |
+          if gh release view "$TAG" --repo "$GITHUB_REPOSITORY" > /dev/null 2>&1; then
+            gh release upload "$TAG" dist/*.jar --repo "$GITHUB_REPOSITORY" --clobber
+          else
+            prerelease=()
+            case "$VERSION" in *-*) prerelease=(--prerelease) ;; esac
+            gh release create "$TAG" dist/*.jar --repo "$GITHUB_REPOSITORY" \
+              --title "$RELEASE_TITLE $VERSION" --generate-notes "${prerelease[@]}"
+          fi

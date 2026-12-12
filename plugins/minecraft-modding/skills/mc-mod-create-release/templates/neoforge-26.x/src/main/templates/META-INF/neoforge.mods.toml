@@ -1,0 +1,34 @@
+# Expanded by the generateModMetadata task in build.gradle; ${...} come from gradle.properties.
+modLoader = "javafml"
+loaderVersion = "${loader_version_range}"
+license = "${mod_license}"
+
+[[mods]]
+modId = "${mod_id}"
+version = "${mod_version}"
+displayName = "${mod_name}"
+authors = "${mod_authors}"
+description = '''${mod_description}'''
+
+# side: item-callouts was client-only and used "CLIENT"; use "BOTH" for a mod that runs on servers too.
+[[dependencies.${mod_id}]]
+modId = "neoforge"
+type = "required"
+versionRange = "[${neo_version},)"
+ordering = "NONE"
+side = "BOTH"
+
+[[dependencies.${mod_id}]]
+modId = "minecraft"
+type = "required"
+versionRange = "${minecraft_version_range}"
+ordering = "NONE"
+side = "BOTH"
+
+# Optional compat (NeoForge uses type = "optional" instead of Forge's mandatory = false):
+#[[dependencies.${mod_id}]]
+#modId = "othermod"
+#type = "optional"
+#versionRange = "[1.0,)"
+#ordering = "NONE"
+#side = "BOTH"

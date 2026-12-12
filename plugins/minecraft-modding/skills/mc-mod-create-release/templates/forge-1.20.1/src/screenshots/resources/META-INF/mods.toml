@@ -1,0 +1,17 @@
+# Dev-only helper mod. Not generated from a template and never shipped.
+modLoader="javafml"
+loaderVersion="[47,)"
+license="MIT"
+
+[[mods]]
+modId="modid_shots"
+version="1.0.0"
+displayName="Example Mod Screenshot Harness (dev only)"
+description='''Builds a demo scene and captures screenshots. Development use only; never shipped.'''
+
+[[dependencies.modid_shots]]
+    modId="modid"
+    mandatory=true
+    versionRange="*"
+    ordering="AFTER"
+    side="CLIENT"

@@ -1,0 +1,161 @@
+// Forge 1.20.1 (ForgeGradle 6, Java 17). Template derived from slopmonium/crafty-storage-bus.
+// Replace: mod properties in gradle.properties, package com.example.modid, MODID_shots (dev-only screenshot mod id).
+plugins {
+    id 'eclipse'
+    id 'idea'
+    id 'net.minecraftforge.gradle' version '[6.0.16,6.2)'
+}
+
+version = mod_version
+group = mod_group_id
+
+base {
+    archivesName = mod_id
+}
+
+// Minecraft 1.20.1 runs on Java 17 (ForgeGradle also needs a JDK 17 for its own tooling).
+java.toolchain.languageVersion = JavaLanguageVersion.of(17)
+
+// Dev-only source sets. Neither is part of the `jar` task, so neither ships in the release jar.
+//   gametest:    GameTests, loaded into the main mod in dev runs (same mod id).
+//   screenshots: a separate dev-only mod (its own mods.toml) that builds a scene and captures screenshots.
+sourceSets {
+    gametest {
+        compileClasspath += sourceSets.main.output + sourceSets.main.compileClasspath
+        runtimeClasspath += sourceSets.main.output + sourceSets.main.runtimeClasspath
+    }
+    screenshots {
+        compileClasspath += sourceSets.main.output + sourceSets.main.compileClasspath
+        runtimeClasspath += sourceSets.main.output + sourceSets.main.runtimeClasspath
+    }
+}
+
+minecraft {
+    mappings channel: 'official', version: minecraft_version
+    copyIdeResources = true
+
+    runs {
+        configureEach {
+            workingDirectory project.file('run')
+            property 'forge.logging.markers', 'REGISTRIES'
+            property 'forge.logging.console.level', 'debug'
+            mods {
+                "${mod_id}" {
+                    source sourceSets.main
+                }
+            }
+        }
+
+        client {
+            property 'forge.enabledGameTestNamespaces', mod_id
+            mods {
+                "${mod_id}" {
+                    source sourceSets.gametest
+                }
+            }
+        }
+
+        server {
+            property 'forge.enabledGameTestNamespaces', mod_id
+            args '--nogui'
+        }
+
+        // ./gradlew runGameTestServer: boots a headless server, runs the GameTests in src/gametest and exits.
+        gameTestServer {
+            property 'forge.enabledGameTestNamespaces', mod_id
+            mods {
+                "${mod_id}" {
+                    source sourceSets.gametest
+                }
+            }
+        }
+
+        // ./gradlew runScreenshots: dev client with the screenshot mod loaded, in its own game directory.
+        screenshots {
+            parent runs.client
+            workingDirectory project.file('run-screenshots')
+            property "${mod_id}.screenshots", 'true'
+            args '--width', '1600', '--height', '900'
+            mods {
+                "${mod_id}_shots" {
+                    source sourceSets.screenshots
+                }
+            }
+        }
+    }
+}
+
+repositories {
+    // Optional compat mods from Modrinth's maven (coordinates: maven.modrinth:<slug>:<version>).
+    exclusiveContent {
+        forRepository {
+            maven {
+                name = 'Modrinth'
+                url = 'https://api.modrinth.com/maven'
+            }
+        }
+        filter { includeGroup 'maven.modrinth' }
+    }
+    // Add other mod mavens here, each limited to its group, e.g.:
+    // maven { name = 'ModMaven'; url = 'https://modmaven.dev/'; content { includeGroup 'appeng' } }
+}
+
+dependencies {
+    minecraft "net.minecraftforge:forge:${minecraft_version}-${forge_version}"
+
+    // Required dependency (also declare it mandatory=true in mods.toml):
+    // implementation fg.deobf("maven.modrinth:SLUG:${slug_version}")
+
+    // Optional compat: compile against it, never require or bundle it (mandatory=false in mods.toml).
+    // compileOnly fg.deobf("maven.modrinth:SLUG:${slug_version}")
+
+    // Dev runtime only. Leave out with -PnoCompatMods to check the mod works without them.
+    if (!project.hasProperty('noCompatMods')) {
+        // runtimeOnly fg.deobf("maven.modrinth:SLUG:${slug_version}")
+    }
+
+    // Test-only dependencies:
+    // gametestCompileOnly fg.deobf("maven.modrinth:SLUG:${slug_version}")
+}
+
+// mods.toml is generated from src/main/templates so the version lives only in gradle.properties
+// (and CI can override it with -Pmod_version=...).
+var generateModMetadata = tasks.register('generateModMetadata', ProcessResources) {
+    var replaceProperties = [
+            minecraft_version      : minecraft_version,
+            minecraft_version_range: minecraft_version_range,
+            forge_version          : forge_version,
+            forge_version_range    : forge_version_range,
+            loader_version_range   : loader_version_range,
+            mod_id                 : mod_id,
+            mod_name               : mod_name,
+            mod_license            : mod_license,
+            mod_version            : mod_version,
+            mod_authors            : mod_authors,
+            mod_description        : mod_description,
+    ]
+    inputs.properties replaceProperties
+    expand replaceProperties
+    from 'src/main/templates'
+    into 'build/generated/sources/modMetadata'
+}
+sourceSets.main.resources.srcDir generateModMetadata
+
+tasks.named('jar', Jar).configure {
+    manifest {
+        attributes([
+                'Specification-Title'   : mod_id,
+                'Specification-Vendor'  : mod_authors,
+                'Specification-Version' : '1',
+                'Implementation-Title'  : project.name,
+                'Implementation-Version': project.jar.archiveVersion,
+                'Implementation-Vendor' : mod_authors,
+                // 'MixinConfigs'       : "${mod_id}.mixins.json",   // only if the mod has mixins
+        ])
+    }
+    finalizedBy 'reobfJar'
+}
+
+tasks.withType(JavaCompile).configureEach {
+    options.encoding = 'UTF-8'
+}
