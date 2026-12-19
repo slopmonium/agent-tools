@@ -8,12 +8,16 @@ Looks up (nothing is guessed):
   * the SHA-512 of the official Linux editor zip    (the release's SHA512-SUMS.txt)
   * the SCons version Godot's own CI builds with    (godot-deps action, at the tag)
     and the SHA-256 of its wheel                    (PyPI JSON API)
+  * the Python version to build with: 3.14 when that action installs the
+    zstandard package (Godot 4.8 and later compress build data with zstd, which
+    Python has built in from 3.14 as compression.zstd), otherwise 3.13
   * with --web: the Emscripten version Godot's CI uses, the emsdk commit for it,
     the emscripten-releases build, the Node.js bundled with that emsdk, and the
     SHA-256 of both archives (these two are computed from a download: there is
     no published hash to compare to, so the first fetch is trusted).
 
-Writes versions.env and requirements.txt into --out (default: print to stdout).
+Writes versions.env, requirements.txt and python-version into --out (default:
+print to stdout). The workflow's setup-python step reads python-version.
 Uses curl and git, so it works through the cloud proxy.
 """
 import argparse, hashlib, json, os, re, subprocess, sys, tempfile
@@ -85,6 +89,11 @@ def main():
     if not sm:
         sys.exit("error: cannot find the SCons version in Godot's godot-deps action")
     scons = sm.group(1)
+    # Godot 4.8+ needs zstd at build time: its CI installs the zstandard package only on
+    # Pythons older than 3.14, which have no compression.zstd. Building on 3.14 needs no
+    # second package to pin.
+    needs_zstd = "zstandard" in deps
+    python_version = "3.14" if needs_zstd else "3.13"
     pj = json.loads(fetch(f"https://pypi.org/pypi/scons/{scons}/json"))
     wheel = next((u for u in pj["urls"] if u["filename"].endswith("-py3-none-any.whl")), None)
     if not wheel:
@@ -145,15 +154,21 @@ def main():
         "# Build tool for Godot's export templates. Install with\n"
         "#   pip install --require-hashes --only-binary :all: --no-deps -r build/requirements.txt\n"
         f"# {scons} is the version Godot {tag}'s own CI builds with.\n"
+        + ("# Use Python 3.14 or later (build/python-version): this Godot needs zstd at build\n"
+           "# time, built in from 3.14 (compression.zstd); older Pythons need zstandard too.\n"
+           if needs_zstd else "")
+        +
         f"scons=={scons} \\\n    --hash=sha256:{wheel['digests']['sha256']}\n"
     )
     if a.out:
         os.makedirs(a.out, exist_ok=True)
         open(os.path.join(a.out, "versions.env"), "w").write(env_text)
         open(os.path.join(a.out, "requirements.txt"), "w").write(req_text)
-        print(f"wrote {a.out}/versions.env and requirements.txt", file=sys.stderr)
+        open(os.path.join(a.out, "python-version"), "w").write(python_version + "\n")
+        print(f"wrote {a.out}/versions.env, requirements.txt and python-version", file=sys.stderr)
     else:
-        sys.stdout.write(env_text + "\n--- requirements.txt ---\n" + req_text)
+        sys.stdout.write(env_text + "\n--- requirements.txt ---\n" + req_text
+                         + "\n--- python-version ---\n" + python_version + "\n")
 
 
 if __name__ == "__main__":

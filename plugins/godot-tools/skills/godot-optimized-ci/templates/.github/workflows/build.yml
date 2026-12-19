@@ -40,6 +40,7 @@ on:
     paths:
       - build/versions.env
       - build/requirements.txt
+      - build/python-version
       - build/custom.py
       - build/@GAME@.gdbuild
       - build/build-template.sh
@@ -128,13 +129,15 @@ jobs:
         uses: actions/cache/restore@v6
         with:
           path: build/templates
-          key: template-${{ matrix.platform }}-${{ matrix.os }}-${{ hashFiles('build/versions.env', 'build/requirements.txt', 'build/custom.py', 'build/@GAME@.gdbuild', 'build/build-template.sh', 'build/get-emsdk.sh') }}
+          key: template-${{ matrix.platform }}-${{ matrix.os }}-${{ hashFiles('build/versions.env', 'build/requirements.txt', 'build/python-version', 'build/custom.py', 'build/@GAME@.gdbuild', 'build/build-template.sh', 'build/get-emsdk.sh') }}
 
       - name: Set up Python
         if: steps.cache.outputs.cache-hit != 'true'
         uses: actions/setup-python@v7
         with:
-          python-version: "3.13"
+          # Written by resolve_godot.py: 3.14 for Godot 4.8+, whose build needs
+          # zstd (built into Python from 3.14).
+          python-version-file: build/python-version
 
       - name: Install SCons
         if: steps.cache.outputs.cache-hit != 'true'

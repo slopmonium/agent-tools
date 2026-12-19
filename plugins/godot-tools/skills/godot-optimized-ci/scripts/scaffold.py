@@ -146,8 +146,11 @@ def main():
 
     # 1. copy templates
     plan = []
-    for d, _, files in os.walk(TPL):
+    for d, dirs, files in os.walk(TPL):
+        dirs[:] = [x for x in dirs if x != "__pycache__"]  # left behind by running a template script
         for f in files:
+            if f.endswith((".pyc", ".pyo")):
+                continue
             rel = os.path.relpath(os.path.join(d, f), TPL)
             if f in ("web-smoke-test.mjs", "get-emsdk.sh") and "web" not in platforms:
                 continue
@@ -160,7 +163,7 @@ def main():
     for rel in plan:
         src, dst = os.path.join(TPL, rel), os.path.join(proj, rel)
         os.makedirs(os.path.dirname(dst), exist_ok=True)
-        body = fill(open(src).read(), subs, sel)
+        body = fill(open(src, encoding="utf-8").read(), subs, sel)
         open(dst, "w").write(body)
         if rel.endswith((".sh", ".py")):
             os.chmod(dst, 0o755)

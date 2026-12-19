@@ -1,6 +1,6 @@
 {
   "name": "godot-tools",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "description": "Tools and skills for Godot projects: size-optimized, pinned CI/CD builds for any Godot 4 version",
   "author": { "name": "slopmonium" }
 }

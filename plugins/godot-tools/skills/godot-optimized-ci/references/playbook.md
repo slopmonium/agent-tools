@@ -43,6 +43,7 @@ Files you will create (paths are a suggestion; keep them together under `build/`
 | --- | --- |
 | `build/versions.env` | Every pinned version, commit id and hash, in one place |
 | `build/requirements.txt` | SCons, pinned by hash |
+| `build/python-version` | The Python to build with, read by the workflow's `setup-python` (3.14 for Godot 4.8+, see the gotchas) |
 | `build/custom.py` | SCons build options for the templates |
 | `build/<game>.gdbuild` | Build profile: the engine classes to leave out (generated) |
 | `build/detect_classes.gd` | Generates the build profile from the project |
@@ -161,6 +162,7 @@ javascript_eval = "no"        # The game never calls JavaScriptBridge.eval().
 - **Prebuilt SDKs:** ANGLE, AccessKit, D3D12 (its Agility SDK and DirectX headers), MoltenVK/Vulkan SDK and SDL all need downloads from outside Godot's tree. Switching them off keeps the build reproducible and the supply chain small. Switch one on only if step 1 needs it, and pin and verify its download the way `get-emsdk.sh` does.
 - **Don't strip Windows or web binaries with `strip`.** Strip the Linux one (`strip --strip-all`) and macOS (`strip -x` after `lipo`). With `production=yes`, MSVC builds carry no debug info anyway.
 - **Delete `editor/` from the source tree before building**, as Godot's own CI does, so no editor code can end up in a template.
+- **Godot 4.8+ needs zstd at build time** (it compresses generated data such as the GDExtension interface dump). It uses Python's built-in `compression.zstd` (Python 3.14+) or else the `zstandard` package, and stops with "The Python `zstandard` module is needed" without either. Build with Python 3.14 rather than pinning a second package: Godot's own CI installs `zstandard` only for Pythons older than 3.14. `resolve_godot.py` writes `build/python-version` accordingly.
 
 ---
 
@@ -291,7 +293,7 @@ build-profile ──► template (matrix: linuxbsd, windows, web[, macos]) ─�
 ### Triggers
 
 - `push: tags: ["v*"]`: a release.
-- `push: branches: [main]` with `paths:` limited to the template inputs (`build/versions.env`, `requirements.txt`, `custom.py`, `*.gdbuild`, `build-template.sh`, `get-emsdk.sh`, the workflow itself). This fills the cache; see below. **Path filters don't apply to tag pushes**, so the same `push` block can hold both.
+- `push: branches: [main]` with `paths:` limited to the template inputs (`build/versions.env`, `requirements.txt`, `python-version`, `custom.py`, `*.gdbuild`, `build-template.sh`, `get-emsdk.sh`, the workflow itself). This fills the cache; see below. **Path filters don't apply to tag pushes**, so the same `push` block can hold both.
 - `schedule`: twice a week (say Monday and Thursday), to keep the cache alive.
 - `workflow_dispatch`: try a build by hand without releasing. Its builds are attached to the run as artifacts.
 - Don't build on every push: templates are slow, and users get builds from releases. **Never use `pull_request_target`.**
@@ -370,7 +372,7 @@ Aim: everything downloaded is pinned and checked, and nothing a pull request can
 
 - **Godot source** by commit id (the commit the release tag points at), checked after checkout.
 - **The official editor** used to export: download the release zip and check it against the SHA-512 in the release's `SHA512-SUMS.txt`, pinned in `versions.env`.
-- **SCons** is the only Python package. Install it with `pip install --require-hashes --only-binary :all: --no-deps -r build/requirements.txt`, with one wheel pinned by SHA-256. Use the SCons version Godot's own CI uses for that release.
+- **SCons** is the only Python package (on Python 3.14+, which Godot 4.8+ needs for zstd; see step 2's gotchas). Install it with `pip install --require-hashes --only-binary :all: --no-deps -r build/requirements.txt`, with one wheel pinned by SHA-256. Use the SCons version Godot's own CI uses for that release.
 - **Emscripten** (web only):
   - fetch `emsdk` by commit id;
   - download the two archives it would install (the Emscripten release build and its Node.js) yourself, check their SHA-256, and put them in `emsdk/downloads/` under emsdk's file names, so emsdk installs them with `EMSDK_KEEP_DOWNLOADS=1`;
@@ -404,7 +406,7 @@ Do all of these locally (a Linux container is enough for Linux and web) before t
 **Updating Godot:**
 
 1. Update `GODOT_VERSION`, `GODOT_COMMIT` (the commit the new tag points at: `git ls-remote https://github.com/godotengine/godot refs/tags/<version>`) and `GODOT_EDITOR_SHA512` (from the release's `SHA512-SUMS.txt`).
-2. Update SCons and Emscripten to the versions that Godot release's CI uses (`.github/workflows/*` in its source).
+2. Update SCons, Emscripten and the Python version to what that Godot release's CI uses (`.github/workflows/*` and `.github/actions/godot-deps/action.yml` in its source; if the latter installs `zstandard`, build with Python 3.14+). `resolve_godot.py` does all three.
 3. Re-check every `custom.py` option against the new source (`scons --help`).
 4. Regenerate the build profile with the new editor.
 5. Check any patched data: the Windows manifest script fails loudly if Godot's manifest changed.
@@ -631,6 +633,7 @@ on:
     paths: # Ignored for tags.
       - build/versions.env
       - build/requirements.txt
+      - build/python-version
       - build/custom.py
       - build/<game>.gdbuild
       - build/build-template.sh
@@ -683,10 +686,10 @@ jobs:
         uses: actions/cache/restore@<sha> # vN
         with:
           path: build/templates
-          key: template-${{ matrix.platform }}-${{ matrix.os }}-${{ hashFiles('build/versions.env', 'build/requirements.txt', 'build/custom.py', 'build/<game>.gdbuild', 'build/build-template.sh', 'build/get-emsdk.sh') }}
+          key: template-${{ matrix.platform }}-${{ matrix.os }}-${{ hashFiles('build/versions.env', 'build/requirements.txt', 'build/python-version', 'build/custom.py', 'build/<game>.gdbuild', 'build/build-template.sh', 'build/get-emsdk.sh') }}
       - if: steps.cache.outputs.cache-hit != 'true'
         uses: actions/setup-python@<sha> # vN
-        with: { python-version: "3.13" }
+        with: { python-version-file: build/python-version }
       - if: steps.cache.outputs.cache-hit != 'true'
         run: python -m pip install --disable-pip-version-check --require-hashes --only-binary :all: --no-deps -r build/requirements.txt
       - if: steps.cache.outputs.cache-hit != 'true'

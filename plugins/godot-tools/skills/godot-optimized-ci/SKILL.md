@@ -20,12 +20,12 @@ python3 -I scripts/scaffold.py <project dir> --godot 4.7.2 \
     [--platforms linux,windows,web] [--game snake_name] [--title "Display Name"] \
     [--generate-profile] [--dpi] [--force]
 ```
-It writes `build/` (scripts, `versions.env`, `requirements.txt`, `custom.py`, `detect_classes.gd`), `.github/workflows/build.yml`, `.github/dependabot.yml`, edits `export_presets.cfg` and `.gitignore`, pins the Actions to commit SHAs, and with `--generate-profile` downloads the official editor and writes `build/<game>.gdbuild`. It commits nothing. Network needed: github.com, raw.githubusercontent.com, pypi.org, and (web) storage.googleapis.com.
+It writes `build/` (scripts, `versions.env`, `requirements.txt`, `python-version`, `custom.py`, `detect_classes.gd`), `.github/workflows/build.yml`, `.github/dependabot.yml`, edits `export_presets.cfg` and `.gitignore`, pins the Actions to commit SHAs, and with `--generate-profile` downloads the official editor and writes `build/<game>.gdbuild`. It commits nothing. Network needed: github.com, raw.githubusercontent.com, pypi.org, and (web) storage.googleapis.com.
 
 The individual tools, usable alone:
 | Script | Does |
 |---|---|
-| `resolve_godot.py <ver> [--web] --out DIR` | Commit of the tag, editor SHA-512, SCons version + wheel SHA-256 (what Godot's own CI uses), and for web the Emscripten/emsdk/Node pins |
+| `resolve_godot.py <ver> [--web] --out DIR` | Commit of the tag, editor SHA-512, SCons version + wheel SHA-256 (what Godot's own CI uses), the Python version to build with (`python-version`: 3.14 for Godot 4.8+, whose build needs zstd), and for web the Emscripten/emsdk/Node pins |
 | `audit_project.py <proj> --emit custom.py` | Step 1 of the playbook: which engine features the project uses, drafts the SCons profile |
 | `check_options.py <godot src> custom.py --fix` | Flags options that don't exist in that Godot version (physics-disable options, `sdl`, `wayland` ... differ by version) |
 | `pin_actions.py <workflow>` | `uses: x@vN` -> `@<sha> # vN.x.y` |
@@ -42,7 +42,7 @@ $EDITOR --headless --path . --script res://build/detect_classes.gd -- build/<gam
 Run it twice and `git diff`: it must be deterministic. CI regenerates it and fails when it is stale, so tell the user to regenerate it whenever the game starts using a new engine class.
 
 ## 5. Verify before calling it done (playbook step 8)
-A Linux container is enough for Linux and web:
+A Linux container is enough for Linux and web. Install SCons into a Python of the version in `build/python-version` (Godot 4.8+ stops with "The Python `zstandard` module is needed" on Python 3.13 or older; `uv python install 3.14` gets one).
 1. `bash build/build-template.sh linuxbsd ../godot-build build/templates` from a clean dir (needs `build-essential pkg-config libx11-dev libxcursor-dev libxinerama-dev libxi-dev libxrandr-dev libgl-dev libudev-dev`; ~minutes on 4 cores).
 2. Export with the official editor and run the headless smoke test (the workflow's commands).
 3. **Run the whole game** on the custom template under Xvfb, driving every screen, and compare screenshots with the official template. Missing icons, fonts, menus are classes/modules left out. This step is not optional.
@@ -57,9 +57,10 @@ Tell the user (cloud sessions cannot do these):
 - macOS is optional (`--platforms ...,macos`): hosted macOS runners were often unavailable.
 
 ## Updating Godot later
-Re-run `resolve_godot.py <new version> --out build`, then `check_options.py` on the new source, regenerate the profile with the new editor, re-run verification. Update the Windows DPI manifest script if used (it fails loudly if Godot's manifest changed).
+Re-run `resolve_godot.py <new version> --out build` (it also updates `build/python-version`), then `check_options.py` on the new source, regenerate the profile with the new editor, re-run verification. Update the Windows DPI manifest script if used (it fails loudly if Godot's manifest changed).
 
 ## Verified / not verified
 - Verified: `resolve_godot.py` for 4.7.2 reproduces slime-pet's commit, editor hash, SCons wheel hash, Emscripten release and archive hash exactly (emsdk is pinned at Emscripten's release tag, so its commit and Node.js version differ from slime-pet's newer emsdk commit). `audit_project.py` yields the same option set as slime-pet's hand-written `custom.py`. `pin_actions.py` reproduces slime-pet's SHAs. `check_options.py` accepts all options on 4.7.2 and flags the missing ones on 4.2.2. `scaffold.py --generate-profile` ran on a toy project with 4.7.2 (editor download, import, profile).
 - Verified end to end on a toy project (Godot 4.7.2, Linux only): scaffold, then `build-template.sh linuxbsd` (4.5 min on 4 cores; template 18.9 MB, in line with slime-pet's 18.6 MB), export with the official editor, headless smoke test passed ("ready", no errors). The toy game is one Label, so this proves the pipeline, not that the audit's option choices suit a larger game (step 5.3).
-- Unverified: Windows/macOS/web template builds, the workflow on GitHub Actions, the web smoke test with the stock HTML shell, Godot versions other than 4.7.2 and 4.2.2 for option checks, `detect_classes.gd` on Godot older than 4.7 (it uses ClassDB methods that may not exist).
+- Verified end to end on a 3D game (slopmonium/juice-game, Godot 4.8-stable, web only): scaffold, `build-template.sh web` with the pinned Emscripten 6.0.12 (template zip 4.2 MB), export, the web smoke test with the stock HTML shell, a Playwright run of the game's input on the custom template, and the whole workflow on GitHub Actions (workflow_dispatch: tests, profile check, web template in 10 min, export and smoke test). That run used Python 3.14 set directly in the workflow; the `python-version-file: build/python-version` step that replaced it has only been checked locally (scaffold output, `resolve_godot.py` for 4.8 and 4.7.2).
+- Unverified: Windows/macOS template builds, the workflow on GitHub Actions for desktop platforms and tag releases, Godot versions other than 4.7.2, 4.8 and 4.2.2 for option checks, `detect_classes.gd` on Godot older than 4.7 (it uses ClassDB methods that may not exist).
