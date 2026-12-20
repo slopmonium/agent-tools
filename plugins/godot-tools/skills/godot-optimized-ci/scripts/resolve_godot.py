@@ -22,6 +22,10 @@ Uses curl and git, so it works through the cloud proxy.
 """
 import argparse, hashlib, json, os, re, subprocess, sys, tempfile
 
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))  # sibling modules, also under python3 -I
+import godot_source  # noqa: E402
+from godot_source import normalize_tag  # noqa: E402
+
 RAW = "https://raw.githubusercontent.com"
 BUCKET = "https://storage.googleapis.com/webassembly/emscripten-releases-builds"
 
@@ -53,15 +57,7 @@ def sha256_of_url(url):
 
 
 def ls_remote_tag(repo, tag):
-    out = run("git", "ls-remote", f"https://github.com/{repo}", f"refs/tags/{tag}", f"refs/tags/{tag}^{{}}")
-    lines = [l.split() for l in out.splitlines() if l.strip()]
-    peeled = [l[0] for l in lines if l[1].endswith("^{}")]
-    plain = [l[0] for l in lines if not l[1].endswith("^{}")]
-    return (peeled or plain or [None])[0]
-
-
-def normalize_tag(v):
-    return v if "-" in v else f"{v}-stable"
+    return godot_source.ls_remote_tag(f"https://github.com/{repo}", tag)
 
 
 def main():
