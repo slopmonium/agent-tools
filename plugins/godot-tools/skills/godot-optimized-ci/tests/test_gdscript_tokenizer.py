@@ -5,11 +5,15 @@ from gdscript_tokenizer import tokenize
 
 
 def kinds(src):
-    return [(t.kind, t.value) for t in tokenize(src) if t.kind != "NEWLINE"]
+    return [(t.kind, t.value) for t in tokenize(src) if t.kind not in ("NEWLINE", "COMMENT")]
 
 
 class TokenizerTest(unittest.TestCase):
-    def test_comments_produce_nothing(self):
+    def test_comments_are_comment_tokens(self):
+        toks = [(t.kind, t.value, t.line) for t in tokenize("var x # Area3D\n## doc\r\n") if t.kind == "COMMENT"]
+        self.assertEqual(toks, [("COMMENT", " Area3D", 1), ("COMMENT", "# doc", 2)])
+
+    def test_comments_produce_no_code(self):
         self.assertEqual(kinds("# Area2D\n## doc RigidBody2D\nvar x # Area3D"), [("IDENT", "var"), ("IDENT", "x")])
 
     def test_string_forms(self):

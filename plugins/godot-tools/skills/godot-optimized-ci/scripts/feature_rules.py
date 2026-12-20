@@ -8,10 +8,14 @@ Rules, in order of trust:
      unless one of those classes is already used, all of them are kept (we can't tell which).
   3. A used class keeps every option its registration is guarded by (from the engine source).
   4. Option-specific rules (audio, gamepad, text, ...) for features that aren't guarded classes.
-Strings never switch anything on. A string that equals the name of a class the audit would remove
-is reported as a warning, as are ClassDB.instantiate() calls and GDExtensions."""
+  5. Pins (pins.py) keep the classes, features and modules they name.
+Strings never switch an engine feature on (only their text can ask for complex text layout). Lines that
+pick classes or methods at run time (dynamic_sites.py) are errors until a pin covers them; so are pins
+naming nothing in this Godot version. GDExtensions are reported as warnings."""
 import re
 from dataclasses import dataclass, field
+
+import pins
 
 GUARDED_OPTIONS = ["disable_physics_2d", "disable_physics_3d", "disable_navigation_2d",
                    "disable_navigation_3d", "disable_xr", "disable_advanced_gui"]
@@ -57,11 +61,21 @@ MEMBER_NEEDS = [
 
 
 @dataclass
+class Pinned:
+    """What the project's pins keep, each with where it was pinned (profile_check.py enforces it)."""
+    classes: dict = field(default_factory=dict)  # class -> Where
+    options: dict = field(default_factory=dict)  # disable_* option that must stay off -> Where
+    modules: dict = field(default_factory=dict)  # module that must be enabled -> Where
+
+
+@dataclass
 class Decision:
     options: dict = field(default_factory=dict)  # option -> (value, reason); value CANDIDATE = commented out
     findings: list = field(default_factory=list)  # (feature, verdict, evidence text)
     warnings: list = field(default_factory=list)
     used_classes: dict = field(default_factory=dict)  # class -> evidence text
+    errors: list = field(default_factory=list)  # (Where, message): the audit fails on these
+    pins: Pinned = None
 
     def set(self, opt, value, reason=""):
         self.options[opt] = (value, reason)
@@ -86,6 +100,17 @@ def decide(facts, api):
     for ext, cls in ASSET_CLASSES.items():
         if ext in facts.assets and api.is_class(cls):
             used.setdefault(cls, f"{len(facts.assets[ext])} {ext} file(s), e.g. {facts.assets[ext][0]}")
+
+    # pins (pins.py): classes join the used ones; features and modules are applied below
+    d.pins = _resolve_pins(facts, api, d.errors)
+    for c, where in d.pins.classes.items():
+        used.setdefault(c, f"{c} pinned at {where}")
+    for site in facts.dynamic_sites:
+        if not site.pinned:
+            hint = f" (it names \"{site.hint}\")" if site.hint else ""
+            d.errors.append((site.where, f"{site.what} can need engine features no scan sees{hint}: add "
+                             "`# godot-ci: keep <classes, features or modules>` on or above the line, "
+                             "or `# godot-ci: keep none`"))
 
     # 2. classes implied by members
     # A member is evidence only if every class defining it is optional: when one of them is always
@@ -121,6 +146,8 @@ def decide(facts, api):
         if not req & needs.keys():
             for opt in req:
                 needs.setdefault(opt, f"{used.get(c) or c} (needs one of {', '.join(sorted(req))})")
+    for opt, where in d.pins.options.items():
+        needs.setdefault(opt, f"pinned at {where}")
     for opt, key_rx, val_rx, label in PROPERTY_NEEDS:
         for typ, key, value, where in facts.props:
             if key_rx.search(key) and (val_rx is None or val_rx.search(value.strip("[] ")) ):
@@ -222,6 +249,8 @@ def decide(facts, api):
         modules.setdefault("webp", "textures import as lossless WebP; set rendering/textures/lossless_compression/force_png=true and re-import to drop it")
     d.findings.append(("lossless texture import", "WebP" if facts.lossless_imports and not force_png else "PNG/none",
                        "force_png=true set" if force_png else (facts.lossless_imports[0] if facts.lossless_imports else "no lossless imports")))
+    for m, where in d.pins.modules.items():
+        modules.setdefault(m, f"pinned at {where}")
     for m in list(modules):
         for dep in MODULE_DEPENDS.get(m, []):
             modules.setdefault(dep, f"needed by {m}")
@@ -252,18 +281,9 @@ def decide(facts, api):
     d.findings.append(("GDExtensions", "FOUND" if facts.gdextensions else "none", ", ".join(facts.gdextensions) or "-"))
 
     # warnings
-    removed = _removed_classes(d, api, kept)
-    for s, w in facts.strings:
-        name = s.strip()
-        if name in removed:
-            d.warnings.append(f'string "{name}" at {w} names a class this profile removes ({removed[name]}); '
-                              "if the game creates or loads it by name, keep that feature on")
-    for (recv, member), wheres in sorted(facts.pairs.items()):
-        if recv == "ClassDB" and member in ("instantiate", "can_instantiate", "class_exists"):
-            d.warnings.append(f"ClassDB.{member}() at {_show(wheres)}: classes created by name can't be detected; "
-                              "keep them in detect_classes.gd ALWAYS_KEEP and check their features")
     if facts.gdextensions:
         d.warnings.append("GDExtensions call engine features that can't be detected from scripts: keep what they need on")
+    d.errors.sort(key=lambda e: (e[0].path, e[0].line))
     return d
 
 
@@ -274,12 +294,16 @@ def _with_ancestors(classes, api):
     return out
 
 
-def _removed_classes(d, api, kept):
-    """Classes the chosen options remove (option label by class), excluding kept ones."""
-    out = {}
-    for opt, (value, _) in d.options.items():
-        if opt in FEATURE_LABEL and value == "yes":
-            for c in api.classes_removed_by(opt):
-                if c not in kept:
-                    out[c] = opt
-    return out
+def _resolve_pins(facts, api, errors):
+    pinned = Pinned()
+    for where, problem in facts.pin_errors:
+        errors.append((where, f"bad pin: {problem}"))
+    for name, where in facts.pins:
+        found = pins.resolve(name, api)
+        if found is None:
+            errors.append((where, f"pin `{name}` is not an engine class, feature ({', '.join(sorted(pins.FEATURES))}) "
+                                  "or module in this Godot version"))
+            continue
+        kind, target = found
+        getattr(pinned, {"class": "classes", "feature": "options", "module": "modules"}[kind]).setdefault(target, where)
+    return pinned

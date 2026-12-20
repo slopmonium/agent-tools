@@ -1,0 +1,10 @@
+; A tiny project that checks the built export template has every class the game pins.
+; build/check-pinned-classes.sh packs it and runs it on the template (release templates can only run
+; a .pck next to them). It is not part of the game: build/ is ignored by the game's project.
+
+config_version=5
+
+[application]
+
+config/name="Pinned class check"
+run/main_scene="res://check.tscn"

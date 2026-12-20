@@ -51,7 +51,7 @@ def fake_api():
         "XRNode3D": [frozenset(["disable_xr"])], "NavigationAgent2D": [frozenset(["disable_navigation_2d"])],
         "NavigationAgent3D": [frozenset(["disable_navigation_3d"])],
     }
-    return EngineAPI({x.name: x for x in classes}, guards)
+    return EngineAPI({x.name: x for x in classes}, guards, {"godot_physics_2d", "godot_physics_3d", "webp"})
 
 
 def make_project(files):

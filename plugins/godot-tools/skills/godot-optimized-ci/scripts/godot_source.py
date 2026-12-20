@@ -9,6 +9,7 @@ GODOT_REPO = "https://github.com/godotengine/godot.git"
 API_PATHS = [
     "/doc/classes/",
     "/modules/*/doc_classes/",
+    "/modules/*/config.py",  # one per module: the module names pins may use
     "/core/register_core_types.cpp",
     "/scene/register_scene_types.cpp",
     "/servers/register_server_types.cpp",
@@ -47,8 +48,8 @@ def fetch_api_sources(commit, cache_dir=None):
     Returns the checkout directory."""
     dest = os.path.join(cache_dir or default_cache_dir(), commit)
     marker = os.path.join(dest, ".complete")
-    if os.path.exists(marker):
-        return dest
+    if os.path.exists(marker) and open(marker).read() == "\n".join(API_PATHS):
+        return dest  # cached, with the same set of paths
     os.makedirs(dest, exist_ok=True)
 
     def git(*args):
@@ -63,5 +64,6 @@ def fetch_api_sources(commit, cache_dir=None):
     head = subprocess.run(["git", "-C", dest, "rev-parse", "HEAD"], check=True, capture_output=True, text=True).stdout.strip()
     if head != commit:
         raise SystemExit(f"error: Godot API checkout is at {head}, expected {commit}")
-    open(marker, "w").close()
+    with open(marker, "w") as f:
+        f.write("\n".join(API_PATHS))
     return dest

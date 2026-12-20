@@ -2,7 +2,8 @@
 
 Token kinds: IDENT, STRING (value = decoded contents, prefix in "", "r", "&", "^"), NUMBER,
 NODEPATH ($Node/Path, $"path", %Unique), ANNOTATION (@export...), OP (one punctuation character),
-NEWLINE. Comments and line continuations produce no tokens. Errors (an unterminated string) end the
+NEWLINE, COMMENT (value = the text after the first '#', so a doc comment's value starts with '#').
+Line continuations produce no tokens; code analysis skips COMMENT and NEWLINE tokens. Errors (an unterminated string) end the
 string at end of file rather than raising: the audit must never stop on one odd file."""
 from dataclasses import dataclass
 
@@ -50,8 +51,11 @@ def tokenize(text):
             line += 1
             i += 3
         elif ch == "#":
-            while i < n and text[i] != "\n":
-                i += 1
+            j = i
+            while j < n and text[j] != "\n":
+                j += 1
+            tokens.append(Token("COMMENT", text[i + 1:j].rstrip("\r"), line))
+            i = j
         elif ch in "\"'" or (ch in "r&^" and i + 1 < n and text[i + 1] in "\"'"):
             prefix = "" if ch in "\"'" else ch
             start_line = line
@@ -94,7 +98,7 @@ def _ends_operand(tokens):
     """True when the previous token can end an expression, so a following % is the modulo operator
     (x %y) rather than a unique-node shorthand (%Name)."""
     for t in reversed(tokens):
-        if t.kind == "NEWLINE":
+        if t.kind in ("NEWLINE", "COMMENT"):
             continue
         if t.kind == "IDENT":
             return t.value not in KEYWORDS or t.value in ("self", "true", "false", "null", "PI", "TAU", "INF", "NAN")

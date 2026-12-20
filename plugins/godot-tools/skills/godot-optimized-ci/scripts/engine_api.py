@@ -31,8 +31,10 @@ class ClassInfo:
 
 
 class EngineAPI:
-    def __init__(self, classes, guards):
+    def __init__(self, classes, guards, modules=None):
         self.classes = classes  # name -> ClassInfo
+        # every module of this version (modules/<name>/config.py), with or without classes
+        self.modules = set(modules or ()) | {c.module for c in classes.values() if c.module}
         # class -> list of requirements; each requirement is a frozenset of options, ANY of which
         # must stay enabled for the class to exist (#ifndef A -> {A}; #if !defined(A) || !defined(B) -> {A, B}).
         self.guards = guards
@@ -66,7 +68,8 @@ class EngineAPI:
                     text = f.read()
                 for name, reqs in _guarded_registrations(text):
                     guards.setdefault(name, []).extend(reqs)
-        return cls(classes, guards)
+        modules = {os.path.basename(os.path.dirname(p)) for p in glob.glob(os.path.join(src, "modules", "*", "config.py"))}
+        return cls(classes, guards, modules)
 
     def is_class(self, name):
         return name in self.classes

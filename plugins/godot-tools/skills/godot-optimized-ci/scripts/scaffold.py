@@ -8,8 +8,9 @@ What it does (see SKILL.md for the reasoning):
   1. copies templates/ into the project (build/, .github/), filling in names and keeping only the
      selected platforms in the workflow;
   2. resolves every pin for that Godot release (resolve_godot.py) -> build/versions.env, requirements.txt;
-  3. audits the project (audit_project.py) -> build/custom.py, and checks the option names against the
-     pinned Godot source (check_options.py --fix) unless --no-source-check;
+  3. copies the audit (AUDIT_MODULES) into build/audit/ for CI's pin check, audits the project ->
+     build/custom.py and build/pinned-classes.txt, and checks the option names against the pinned
+     Godot source (check_options.py --fix) unless --no-source-check;
   4. points export_presets.cfg at the custom templates and embeds the pck on desktop;
   5. pins every GitHub Action to a commit SHA (pin_actions.py);
   6. with --generate-profile, downloads the official editor and generates build/<game>.gdbuild
@@ -24,6 +25,11 @@ TPL = os.path.join(SKILL, "templates")
 PY = sys.executable
 PLAT_KEYS = {"linux": "linuxbsd", "windows": "windows", "web": "web", "macos": "macos"}
 PRESET_PLATFORM = {"Linux": "linux", "Windows Desktop": "windows", "Web": "web", "macOS": "macos"}
+# The audit and everything it imports, copied into the game for CI (standard library only).
+AUDIT_MODULES = ["audit_project.py", "godot_source.py", "engine_api.py", "gdscript_tokenizer.py", "resource_parser.py",
+                 "project_scan.py", "pins.py", "dynamic_sites.py", "feature_rules.py", "profile_writer.py",
+                 "profile_check.py"]
+AUDIT_ERRORS = 3  # audit_project.py's exit status when it found errors (and still wrote its outputs)
 TEMPLATE_FILE = {
     "linux": "build/templates/godot.linuxbsd.template_release.x86_64",
     "windows": "build/templates/godot.windows.template_release.x86_64.exe",
@@ -156,8 +162,11 @@ def main():
                 continue
             if f == "windows-dpi-manifest.py" and "dpi" not in sel:
                 continue
+            if (f == "check-pinned-classes.sh" or rel.startswith(os.path.join("build", "pin-check"))) and "linux" not in platforms:
+                continue  # the runtime pin check runs on the Linux template
             plan.append(rel)
-    clash = [r for r in plan if os.path.exists(os.path.join(proj, r)) and not a.force]
+    plan_audit = [os.path.join("build", "audit", m) for m in AUDIT_MODULES]
+    clash = [r for r in plan + plan_audit if os.path.exists(os.path.join(proj, r)) and not a.force]
     if clash:
         sys.exit("error: would overwrite (use --force): " + ", ".join(clash))
     for rel in plan:
@@ -167,6 +176,10 @@ def main():
         open(dst, "w").write(body)
         if rel.endswith((".sh", ".py")):
             os.chmod(dst, 0o755)
+    for rel in plan_audit:
+        dst = os.path.join(proj, rel)
+        os.makedirs(os.path.dirname(dst), exist_ok=True)
+        shutil.copyfile(os.path.join(HERE, os.path.basename(rel)), dst)
     open(os.path.join(proj, "build", ".gdignore"), "w").close()
     # detect_classes.gd keeps game-specific names out of the profile it generates
     # 2. resolve pins
@@ -175,9 +188,14 @@ def main():
     tag = re.search(r"(?m)^GODOT_VERSION=(.*)$", env).group(1)
     # 3. audit -> custom.py
     custom = os.path.join(proj, "build", "custom.py")
-    sh(PY, "-I", os.path.join(HERE, "audit_project.py"), proj, "--emit", custom, "--godot-version", tag, "--game", title)
+    commit = re.search(r"(?m)^GODOT_COMMIT=(.*)$", env).group(1)
+    audit = [PY, "-I", "-B", os.path.join(HERE, "audit_project.py"), proj, "--emit", custom, "--godot-version", tag,
+             "--godot-commit", commit, "--emit-pins", os.path.join(proj, "build", "pinned-classes.txt"), "--game", title]
+    print("+ " + " ".join(audit), file=sys.stderr)
+    audit_status = subprocess.run(audit).returncode
+    if audit_status not in (0, AUDIT_ERRORS):
+        sys.exit(f"error: the audit failed (exit {audit_status})")
     if not a.no_source_check:
-        commit = re.search(r"(?m)^GODOT_COMMIT=(.*)$", env).group(1)
         src = tempfile.mkdtemp(prefix="godot-src-")
         sh("git", "init", "-q", src)
         sh("git", "-C", src, "fetch", "-q", "--depth", "1", "https://github.com/godotengine/godot.git", commit)
@@ -204,6 +222,10 @@ def main():
     print(f"\nDone. Scaffolded {title} ({game}) for Godot {tag}, platforms: {', '.join(platforms)}.", file=sys.stderr)
     if not a.generate_profile:
         print(f"NEXT: generate build/{game}.gdbuild (see SKILL.md step 'Generate the build profile').", file=sys.stderr)
+    if audit_status == AUDIT_ERRORS:
+        print("NEXT: fix the audit's errors above (pin each dynamic line with `# godot-ci: keep ...`), then rerun "
+              "build/audit/audit_project.py with --emit-pins build/pinned-classes.txt; CI's pin check fails until then.",
+              file=sys.stderr)
     print("NEXT: review build/custom.py (candidates are commented out), then verify per SKILL.md before tagging.", file=sys.stderr)
 
 

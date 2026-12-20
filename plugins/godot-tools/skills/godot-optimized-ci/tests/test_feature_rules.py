@@ -25,15 +25,15 @@ class FalsePositiveTest(unittest.TestCase):
         d = audit({"a.gd": "extends Node\nconst Foo = preload(\"res://foo.gd\")\nfunc f():\n\tFoo.new()\n"})
         self.assertNotIn("module_mono_enabled", d.options)
 
-    def test_strings_only_warn(self):
+    def test_strings_are_ignored(self):
         d = audit({"a.gd": 'extends Node\nfunc f():\n\tprint("Area2D")\n'})
         self.assertEqual(opt(d, "disable_physics_2d"), "yes")
-        self.assertTrue(any('"Area2D"' in w for w in d.warnings))
+        self.assertEqual((d.warnings, d.errors), ([], []))
 
-    def test_label_text_in_scene_only_warns(self):
+    def test_label_text_in_scene_is_ignored(self):
         d = audit({"s.tscn": '[gd_scene format=3]\n\n[node name="L" type="Label"]\ntext = "RigidBody2D"\n'})
         self.assertEqual(opt(d, "disable_physics_2d"), "yes")
-        self.assertTrue(any("RigidBody2D" in w for w in d.warnings))
+        self.assertEqual((d.warnings, d.errors), ([], []))
 
     def test_user_class_names_that_look_like_engine_ones(self):
         d = audit({"p.gd": "class_name PlayerBody2D\nextends Node2D\nvar audio_stream_cache = 1\n"})
@@ -117,9 +117,11 @@ class DetectionTest(unittest.TestCase):
         self.assertEqual(opt(audit({"t.gd": "extends TileMap\n"}), "deprecated"), "yes")
         self.assertEqual(opt(audit({"t.gd": "extends Node\n"}), "deprecated"), "no")
 
-    def test_classdb_instantiate_warns(self):
+    def test_unpinned_classdb_instantiate_is_an_error(self):
         d = audit({"c.gd": 'extends Node\nfunc f():\n\tClassDB.instantiate("Area2D")\n'})
-        self.assertTrue(any("ClassDB.instantiate" in w for w in d.warnings))
+        self.assertEqual([str(w) for w, _ in d.errors], ["c.gd:3"])
+        self.assertIn('"Area2D"', d.errors[0][1])  # the literal is suggested, not used
+        self.assertEqual(opt(d, "disable_physics_2d"), "yes")
 
     def test_complex_script_text(self):
         d = audit({"l.tscn": '[gd_scene format=3]\n\n[node name="L" type="Label"]\ntext = "שלום"\n'})
@@ -132,6 +134,39 @@ class DetectionTest(unittest.TestCase):
         d = decide(project_scan.scan(make_project({"a.gd": "extends Node\n"})), api)
         self.assertNotIn("disable_xr", d.options)
         self.assertIn(("XR", "n/a", "disable_xr does not exist in this Godot version"), d.findings)
+
+
+class PinTest(unittest.TestCase):
+    def test_class_pin_keeps_the_class_and_its_feature(self):
+        d = audit({"c.gd": "extends Node\nfunc f(k):\n\t# godot-ci: keep Area2D\n\treturn ClassDB.instantiate(k)\n"})
+        self.assertEqual(d.errors, [])
+        self.assertNotIn("disable_physics_2d", d.options)
+        self.assertEqual(list(d.pins.classes), ["Area2D"])
+        self.assertIn("pinned at c.gd:3", d.used_classes["Area2D"])
+
+    def test_feature_and_module_pins(self):
+        d = audit({"c.gd": "extends Node\nfunc f(t):\n\treturn str_to_var(t)  # godot-ci: keep physics_3d, regex\n"})
+        self.assertEqual(d.errors, [])
+        self.assertNotIn("disable_physics_3d", d.options)
+        self.assertEqual(opt(d, "module_regex_enabled"), "yes")
+        self.assertEqual(opt(d, "module_godot_physics_3d_enabled"), "yes")
+
+    def test_keep_none_acknowledges_without_keeping(self):
+        d = audit({"c.gd": "extends Node\nfunc f(t):\n\t# godot-ci: keep none\n\treturn str_to_var(t)\n"})
+        self.assertEqual(d.errors, [])
+        self.assertEqual(opt(d, "disable_physics_2d"), "yes")
+
+    def test_unknown_and_bad_pins_are_errors(self):
+        d = audit({"c.gd": "extends Node\n# godot-ci: keep Area2d\n# godot-ci: kep Area2D\n"})
+        self.assertEqual([str(w) for w, _ in d.errors], ["c.gd:2", "c.gd:3"])
+
+    def test_keep_file(self):
+        d = audit({"build/keep.txt": "# data-driven enemies\nRigidBody2D\n\nnavigation_3d  # pathing mods\n"})
+        self.assertEqual(d.errors, [])
+        self.assertNotIn("disable_physics_2d", d.options)
+        self.assertNotIn("disable_navigation_3d", d.options)
+        self.assertEqual(str(d.pins.classes["RigidBody2D"]), "build/keep.txt:2")
+
 
 if __name__ == "__main__":
     unittest.main()

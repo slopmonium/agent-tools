@@ -26,6 +26,10 @@ const ALWAYS_KEEP: Array[String] = [
 	"TextureRect", "Timer", "VBoxContainer", "VScrollBar",
 ]
 
+## Classes the project pins (`# godot-ci: keep ...` comments, build/keep.txt),
+## listed by audit_project.py --emit-pins.
+const PINNED_LIST := "res://build/pinned-classes.txt"
+
 var _used := {}
 var _words := {}
 var _members := {}
@@ -49,6 +53,8 @@ func _init() -> void:
 		for c in ClassDB.get_inheriters_from_class(root):
 			_use(c)
 	for c in ALWAYS_KEEP:
+		_use(c)
+	for c in _pinned_classes():
 		_use(c)
 
 	_index_members()
@@ -92,6 +98,19 @@ func _init() -> void:
 	f.close()
 	print("Kept %d classes; disabled %d unused class trees in %s" % [_used.size(), disabled.size(), out_path])
 	quit(0)
+
+
+func _pinned_classes() -> PackedStringArray:
+	var out := PackedStringArray()
+	if not FileAccess.file_exists(PINNED_LIST):
+		return out
+	for line in FileAccess.get_file_as_string(PINNED_LIST).split("\n"):
+		var name := line.get_slice("#", 0).strip_edges()
+		if name != "":
+			if not ClassDB.class_exists(name):
+				printerr("%s names %s, which this Godot version doesn't have." % [PINNED_LIST, name])
+			out.append(name)
+	return out
 
 
 func _is_runtime(c: String) -> bool:

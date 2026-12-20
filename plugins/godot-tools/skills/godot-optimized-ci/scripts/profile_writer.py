@@ -1,4 +1,5 @@
-"""Writes a Decision (feature_rules.py) as a commented SCons profile, custom.py."""
+"""Writes a Decision (feature_rules.py) as build files: the commented SCons profile (custom.py) and
+the list of pinned classes (pinned-classes.txt)."""
 from feature_rules import CANDIDATE
 
 TOP = ["opengl3", "vulkan", "angle", None, "disable_physics_2d", "disable_physics_3d", "disable_navigation_2d",
@@ -37,3 +38,12 @@ def render(decision, game, godot_version):
     out += ["", "# Linux"] + [line(k, o[k]) for k in LINUX if k in o]
     out += ["", "# Windows", line("winrt", o["winrt"]), "", "# Web", line("javascript_eval", o["javascript_eval"]), ""]
     return "\n".join(out)
+
+
+def render_pinned_classes(pinned):
+    """The engine classes the project pins, one per line, for build/detect_classes.gd (keeps them in the
+    build profile) and build/check-pinned-classes.sh (checks the built template has them)."""
+    out = ["# Engine classes pinned by `# godot-ci: keep ...` comments and build/keep.txt.",
+           "# Written by audit_project.py --emit-pins; CI fails when it is out of date. Don't edit by hand."]
+    out += sorted(pinned.classes)  # names only, so moving a pin doesn't change the file
+    return "\n".join(out) + "\n"

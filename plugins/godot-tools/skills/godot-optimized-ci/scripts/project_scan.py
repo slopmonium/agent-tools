@@ -6,7 +6,9 @@ import os
 import re
 from dataclasses import dataclass, field
 
+import dynamic_sites
 import gdscript_tokenizer as gd
+import pins
 import resource_parser as res
 
 SKIP_DIRS = {".git", ".godot", ".import", "node_modules"}
@@ -41,6 +43,17 @@ class ProjectFacts:
     lossless_imports: list = field(default_factory=list)  # .import files using lossless (WebP) compression
     gdextensions: list = field(default_factory=list)
     csharp: list = field(default_factory=list)
+    pins: list = field(default_factory=list)  # (name, Where): from pin comments and build/keep.txt
+    pin_errors: list = field(default_factory=list)  # (Where, what is wrong with the pin)
+    dynamic_sites: list = field(default_factory=list)  # DynamicSite
+
+
+@dataclass(frozen=True)
+class DynamicSite:
+    where: Where
+    what: str
+    pinned: bool
+    hint: str = ""
 
 
 def _add(d, key, where):
@@ -65,6 +78,13 @@ def scan(root):
                 facts.translations.append((line, Where(rel, n)))
         elif ext == ".import" and re.search(r"(?m)^compress/mode=0\b", _read(path)):
             facts.lossless_imports.append(rel)
+    keep = os.path.join(root, pins.KEEP_FILE)
+    if os.path.isfile(keep):
+        for name, line in pins.parse_keep_file(_read(keep)):
+            if name.startswith("not a name"):
+                facts.pin_errors.append((Where(pins.KEEP_FILE, line), name))
+            else:
+                facts.pins.append((name, Where(pins.KEEP_FILE, line)))
     return facts
 
 
@@ -85,7 +105,9 @@ def _read(path):
 
 
 def scan_gdscript(text, rel, facts, line_offset=0):
-    toks = [t for t in gd.tokenize(text) if t.kind != "NEWLINE"]
+    all_toks = gd.tokenize(text)
+    _scan_pins(all_toks, rel, facts, line_offset)
+    toks = [t for t in all_toks if t.kind not in ("NEWLINE", "COMMENT")]
     declared_at = _declarations(toks)
     for i, t in enumerate(toks):
         where = Where(rel, t.line + line_offset)
@@ -107,6 +129,19 @@ def scan_gdscript(text, rel, facts, line_offset=0):
         _add(facts.names, t.value, where)
         # A bare identifier can also be an inherited member (move_and_slide(), velocity, body_entered).
         _add(facts.members, t.value, where)
+
+
+def _scan_pins(all_toks, rel, facts, line_offset):
+    for line, parsed in pins.pin_comments(all_toks):
+        where = Where(rel, line + line_offset)
+        if isinstance(parsed, str):
+            facts.pin_errors.append((where, parsed))
+        else:
+            facts.pins.extend((name, where) for name in parsed)
+    covered = pins.covered_lines(all_toks)
+    for site in dynamic_sites.find(all_toks):
+        pinned = site.line in covered or site.statement_line in covered
+        facts.dynamic_sites.append(DynamicSite(Where(rel, site.line + line_offset), site.what, pinned, site.hint))
 
 
 def _is_float_dot(toks, i):

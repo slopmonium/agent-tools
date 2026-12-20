@@ -2,7 +2,9 @@
 # see the template matrix below.)
 #
 # 1. Checks build/@GAME@.gdbuild (the list of engine classes left out of the
-#    templates) is up to date with the project.
+#    templates) is up to date with the project, and that every line picking
+#    engine classes at run time is pinned (`# godot-ci: keep ...`) and the
+#    pins survive build/custom.py and the build profile.
 # 2. Builds size-minimised Godot export templates from source on each OS
 #    (build/build-template.sh, build/custom.py), or takes them from the cache
 #    when nothing that goes into them has changed (see "Template cache").
@@ -73,6 +75,16 @@ jobs:
         uses: actions/checkout@v7
         with:
           persist-credentials: false
+
+      # Fails on a line that picks engine classes at run time (ClassDB.instantiate,
+      # load() of a built path, str_to_var...) without a `# godot-ci: keep ...`
+      # pin, and on a pin that build/custom.py or the build profile would strip.
+      # Fetches only Godot's class reference for the pinned commit (about 17 MB).
+      - name: Check pins
+        run: |
+          # shellcheck disable=SC1091
+          source build/versions.env
+          python3 -I -B build/audit/audit_project.py . --godot-version "$GODOT_VERSION" --godot-commit "$GODOT_COMMIT" --check
 
       - name: Get Godot editor
         run: |
@@ -248,6 +260,12 @@ jobs:
             echo "::error::The Linux build logged errors on startup."
             exit 1
           fi
+
+      # A pinned class the template lacks would only fail when the game
+      # reaches that line, so check them all now (build/pinned-classes.txt).
+      - name: Pinned classes (Linux template)
+        run: |
+          bash build/check-pinned-classes.sh "$GODOT" build/templates/godot.linuxbsd.template_release.x86_64
 
 #@endif
 #@if web
