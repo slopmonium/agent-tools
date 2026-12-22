@@ -12,6 +12,7 @@ plugins/agent-tools/                   the plugin
   .claude-plugin/plugin.json
   skills/repo-survey/                  example skill with a bundled script
   skills/shared-docs/                  cross-project docs, loaded on demand
+  skills/blender/                      drive Blender through its MCP server, also without a screen
 plugins/minecraft-modding/             Minecraft mod skills (separate plugin)
   skills/mc-mod-create-release/        scaffold + tag-triggered CI/CD
   skills/mc-mod-test-verify/           GameTests, server boot, world control, screenshots
