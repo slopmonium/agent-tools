@@ -13,6 +13,8 @@ BLOW, AROUND = 12.0, 2 ## how much more a blow stays as it was, and for how many
 END = 1e4 ## moves go on from their ends
 BENT = 0.10 ## metres from the line at which where an elbow points counts fully. A straight arm points nowhere
 OUT = 0.5 ## how far from the line the control goes
+CLEARLY = 0.05 ## metres from the line from which on one sees where an elbow points
+ROUND = np.radians(300) ## no elbow swings this far one way
 
 
 def calm(rig, action):
@@ -29,6 +31,22 @@ def calm(rig, action):
     for side in "rl":
         sheet.write(f"ctl_elbow_{side}", "location")
     return told
+
+
+def circling(rig, action):
+    """The elbows that go all the way around the arm instead of the short way back, and the frames
+    in which they do, as {"r": (first, last), ...}. Making them steady only spreads it out."""
+    sheet, found = Sheet(rig, action), {}
+    with at_rest(rig):
+        for side in "rl":
+            arms = _arms(rig, sheet, side)
+            bent = np.array([np.linalg.norm(_aside(arm)[0]) > CLEARLY for arm in arms])
+            turns = np.append(0.0, np.cumsum(np.diff(_swing(arms)) * (bent[1:] & bent[:-1])))
+            apart = np.triu(np.abs(turns[None] - turns[:, None]))
+            if apart.max() > ROUND:
+                rows = np.argwhere(apart > ROUND)
+                found[side] = tuple(int(row) + sheet.first for row in rows[np.argmin(rows[:, 1] - rows[:, 0])])
+    return found
 
 
 def _arms(rig, sheet, side):
