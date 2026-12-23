@@ -8,8 +8,9 @@ import bpy
 import numpy as np
 
 from kit.body.body import Body
-from kit.moves import carry, ends, fit, neutral, poses, read, roll
+from kit.moves import carry, ends, fit, neutral, poses, read, roll, steady
 from kit.moves.gait import Gait
+from kit.moves.pendulum import pendulum
 from kit.moves.sheet import Sheet
 from kit.rig import record
 
@@ -135,6 +136,40 @@ class Moves(unittest.TestCase):
     def test_rolling_never_takes_the_long_way(self):
         _before, weapon, _fist, _new_fist = roll.calm(self.rig, bpy.data.actions["slash"].copy())
         self.assertLess(np.abs(np.diff(weapon)).max(), 45)
+
+    def test_a_free_arm_slows_down_where_it_turns_around(self):
+        places = np.array([place for _frame, place in pendulum(32, (-0.2, 0.9, 0.2), (-0.2, 0.8, 0.0), (-0.2, 0.9, -0.2), late=0)])
+        self.assertTrue(np.allclose(places[[0, 8, 16]], [(-0.2, 0.9, 0.2), (-0.2, 0.8, 0.0), (-0.2, 0.9, -0.2)]))
+        ways = np.diff(np.vstack([places, places[:2]]), axis=0)
+        self.assertLess(np.linalg.norm(np.diff(ways, axis=0), axis=1).max(), 0.3 * np.linalg.norm(ways, axis=1).max())
+
+    def test_a_hand_on_the_weapon_has_a_reach_too(self):
+        weapon, ready = record.weapon(self.rig), read.pose(self.rig)
+        far = {"hold": [(0, 1)], "hand": [(0, (0.75, 1.0, -0.2))]}
+        _move, beyond = poses.drawn(poses.Keyed(4, far), ready, self.body, weapon)
+        self.assertGreater(beyond["hand_l"][0], 0.05)
+
+    def test_the_left_elbow_goes_with_the_hand_on_the_weapon(self):
+        weapon, ready = record.weapon(self.rig), read.pose(self.rig)
+        keys = {"hold": [(0, 1)], "hand": [(0, (0.05, 1.05, -0.30))], "aim": [(0, (0.0, 0.6, -0.8))], "elbow_l": [(0, (-1.0, 0.0, 0.0))]}
+        elbows = []
+        for left in ((-0.3, 0.8, 0.0), (0.3, 1.4, -0.3)): # where the hand would be without the weapon
+            move, _beyond = poses.drawn(poses.Keyed(4, keys | {"left": [(0, left)]}), ready, self.body, weapon)
+            carry.carry(self.rig, {"held": move}, clear=False)
+            elbows.append(read.pose(self.rig, "held")["elbow_l"][:3])
+        self.assertLess(np.abs(np.subtract(*elbows)).max(), 0.01)
+
+    def test_elbows_that_fidget_become_steady(self):
+        action = bpy.data.actions["ready"].copy()
+        sheet = Sheet(self.rig, action)
+        hands = read.move(self.rig, action)["frames"]
+        middle = len(sheet) // 2
+        sheet.values("ctl_elbow_r", "location")[middle:middle + 6:2] += (0.4, 0.0, 0.2)
+        sheet.write("ctl_elbow_r", "location")
+        (before, after), _left = steady.calm(self.rig, action).values()
+        self.assertLess(after, before / 5)
+        for old, new in zip(hands, read.move(self.rig, action)["frames"]):
+            self.assertLess(np.abs(np.subtract(old["hand_r"][:3], new["hand_r"][:3])).max(), 0.001)
 
 
 result = unittest.TextTestRunner(verbosity=1).run(unittest.defaultTestLoader.loadTestsFromTestCase(Moves))
