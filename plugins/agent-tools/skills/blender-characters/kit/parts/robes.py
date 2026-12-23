@@ -15,11 +15,11 @@ def _constant(value):
 
 
 def gown_sheet(bulk, length=1.0, title="skirt"):
-    """Joints that swing a long skirt. [length] 1 ends at the calves. Two columns hang where raised
-    knees come, so that a game that keeps joints out of the legs keeps the cloth out too."""
+    """Joints that swing a long skirt. [length] 1 ends at the calves. They are close enough together
+    for a game to drape it over the legs."""
     b = bulk
-    rows = [(0.02, 0.130 * b, 0.108 * b, 0.0), (-0.20, 0.172 * b, 0.156 * b, 0.0), (-0.45, 0.215 * b, 0.212 * b, 0.015), (-0.72, 0.262 * b, 0.268 * b, 0.040)]
-    return Sheet(title, "hips", [14.0, 54.0, 102.0, 152.0, 208.0, 258.0, 306.0, 346.0], [(HIP_HEIGHT + 0.02 + (height - 0.02) * length, *rest) for height, *rest in rows], True)
+    rows = [(0.02, 0.130 * b, 0.108 * b, 0.0), (-0.15, 0.162 * b, 0.144 * b, 0.0), (-0.33, 0.195 * b, 0.186 * b, 0.008), (-0.525, 0.230 * b, 0.230 * b, 0.022), (-0.72, 0.262 * b, 0.268 * b, 0.040)]
+    return Sheet(title, "hips", [18.0 + 36.0 * column for column in range(10)], [(HIP_HEIGHT + 0.02 + (height - 0.02) * length, *rest) for height, *rest in rows], True)
 
 
 def gown(bulk, sheet, hem, start=0.0, end=360.0, stuff="cloth", inside="lining", border="trim", band=None, folds=11, out=0.0, flare=1.0, thick=0.006, seed=0.0):
