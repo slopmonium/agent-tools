@@ -46,8 +46,8 @@ def carry(rig, moves, follow_ups=None, clear=True):
         frames = move["frames"] if len(move["frames"]) > 1 else move["frames"] * 2
         clearing = clear and len(frames) > 2 and not move.get("planted")
         if clearing and weapon:
-            _lead_weapon_around(frames, body, weapon)
-        _write(action, _channels(rig, body, weapon, frames, clearing), move["keys"])
+            _lead_weapon_around(frames, body, weapon, move["loop"])
+        _write(action, _channels(rig, body, weapon, frames, clearing, move["loop"]), move["keys"])
         action.use_frame_range, action.frame_start, action.frame_end = True, 0, len(frames) - 1
         action.use_cyclic = move["loop"]
 
@@ -72,14 +72,14 @@ def _write(action, channels, keys):
         curves.write(action, controls.path(bone, kind), bone, values, chosen)
 
 
-def _channels(rig, body, weapon, frames, clearing):
+def _channels(rig, body, weapon, frames, clearing, loops):
     """What each control does in each frame, compared with where its parent takes it."""
     at = {name: Vector(place) for name, place in body.places().items()}
     joints = body.skeleton([])
     waist, neck, middle = Vector(joints["waist"].at), Vector(joints["neck"].at), Vector((0, body.middle, 0))
     result, reader = {}, {side: _Hand(sign) for sign, side in standard.SIDES}
     last_free, second_hand = None, Vector((0, 0, (weapon or Weapon()).second))
-    arms, companion = _arms(body, weapon, frames, clearing), record.companion(rig)
+    arms, companion = _arms(body, weapon, frames, clearing, loops), record.companion(rig)
     for index, frame in enumerate(frames):
         place = places(frame)
         for _sign, side in standard.SIDES:
@@ -149,10 +149,10 @@ def _begin_from(move, start):
         move["frames"][frame] = blend(start, end, share)
 
 
-def _lead_weapon_around(frames, body, weapon):
+def _lead_weapon_around(frames, body, weapon, loops):
     """The left hand goes along if it holds the weapon too."""
     weapons = [np.array(placed(frame["hand_r"])) for frame in frames]
-    for frame, old, new in zip(frames, weapons, blade.clear(weapons, _bodies(body, frames), weapon)):
+    for frame, old, new in zip(frames, weapons, blade.clear(weapons, _bodies(body, frames), weapon, loops)):
         if new is old:
             continue
         frame["hand_r"] = listed(new)
@@ -165,7 +165,7 @@ def _bodies(body, frames):
     return [blade.stand_ins(body, {name: np.array(place) for name, place in places(frame).items()}) for frame in frames]
 
 
-def _arms(body, weapon, frames, clearing):
+def _arms(body, weapon, frames, clearing, loops):
     """Where shoulders and elbows are in each frame and how far the hands move, with the arms
     clear of each other."""
     at = body.places()
@@ -179,7 +179,7 @@ def _arms(body, weapon, frames, clearing):
         chests.append(np.array(chest))
     if clearing:
         middles, shifts = elbows.clear(body, weapon, shoulders, middles, hands, chests, [frame[HOLD] > 0.5 for frame in frames],
-                                         [-np.array(placed(frame["hand_r"]))[:3, 2] for frame in frames], _bodies(body, frames))
+                                         [-np.array(placed(frame["hand_r"]))[:3, 2] for frame in frames], _bodies(body, frames), loops)
     else:
         shifts = np.zeros((len(frames), 3))
     sides = list(enumerate(side for _sign, side in standard.SIDES))

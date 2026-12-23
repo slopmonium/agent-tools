@@ -6,6 +6,7 @@ from dataclasses import dataclass
 @dataclass(frozen=True)
 class Weapon:
     ## The stretch that must stay out of the body, and how thick it is there, in metres from the hand.
+    ## With [near] back at the pommel of a hammer, blows are tipped up to keep the pommel clear.
     near: float = 0.20
     reach: float = 1.0
     thick: float = 0.03

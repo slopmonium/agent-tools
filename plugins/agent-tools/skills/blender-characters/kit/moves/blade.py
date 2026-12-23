@@ -13,7 +13,7 @@ SHIFTS = np.array([-0.08, 0.0, 0.08])
 CLEAR, SMOOTH, MARGIN = 6000.0, 0.15, 0.03
 
 
-def clear(places, bodies, weapon):
+def clear(places, bodies, weapon, loops=False):
     """[places] are those of the right hand's weapon as 4x4 arrays. Gives new ones."""
     axes = [TURNS / np.radians(25)] * 2 + [SHIFTS / 0.04] * 3
     turned = [[_about_y(yaw) @ _about_x(pitch) for pitch in TURNS] for yaw in TURNS]
@@ -26,8 +26,8 @@ def clear(places, bodies, weapon):
         cost[index] = stay + CLEAR * inside(hands[None, None], aims[:, :, None, None, None], body, weapon)
     if all(frame.flat[np.argmin(stay)] < 1e-6 for frame in cost):
         return places
-    chosen = paths.best(cost, axes, SMOOTH)
-    turns, moves = paths.softened(TURNS[chosen[:, :2]]), paths.softened(SHIFTS[chosen[:, 2:]])
+    chosen = paths.through(cost, [TURNS] * 2 + [SHIFTS] * 3, axes, SMOOTH, loops)
+    turns, moves = chosen[:, :2], chosen[:, 2:]
     result = []
     for place, (yaw, pitch), move in zip(places, turns, moves):
         new = place.copy()

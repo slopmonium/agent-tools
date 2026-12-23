@@ -15,7 +15,7 @@ CLEAR, SMOOTH = 4000.0, 0.45 ## how much keeping clear counts, and how much movi
 POINTS = np.linspace(0, 1, 7)
 
 
-def clear(body, weapon, shoulders, elbows, hands, chests, held, aims, bodies):
+def clear(body, weapon, shoulders, elbows, hands, chests, held, aims, bodies, loops=False):
     """Places by frame. The first three have a left and a right arm, chests are 4x4 turns that
     take the torso from its rest at the origin to its place, held says if both hands are on the
     weapon, aims are where it points and bodies what it must not touch, see blade.stand_ins. Gives
@@ -30,8 +30,8 @@ def clear(body, weapon, shoulders, elbows, hands, chests, held, aims, bodies):
         if held[f] and stuck[max(f - 8, 0):f + 9].any():
             cost[f] = arms.crowding(*places[f], True)
     axes = [SWINGS / np.radians(20)] * 2 + [SHIFTS / 0.05] * 3
-    choices = paths.best(paths.staying(axes, [0.012] * 2 + [0.08] * 3) + CLEAR * cost, axes, SMOOTH)
-    swings, shifts = paths.softened(SWINGS[choices[:, :2]]), paths.softened(SHIFTS[choices[:, 2:]])
+    chosen = paths.through(paths.staying(axes, [0.012] * 2 + [0.08] * 3) + CLEAR * cost, [SWINGS] * 2 + [SHIFTS] * 3, axes, SMOOTH, loops)
+    swings, shifts = chosen[:, :2], chosen[:, 2:]
     bent = [[arms.bent(shoulders[f][side], elbows[f][side], hands[f][side] + shifts[f], swings[f, side]) for side in (0, 1)] for f in range(count)]
     return bent, shifts
 
