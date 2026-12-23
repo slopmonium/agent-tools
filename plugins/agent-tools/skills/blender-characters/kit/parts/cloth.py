@@ -194,13 +194,14 @@ def jacket(outline, stuff="cloth", border="trim", open_to=0.30, collar=True):
     return result
 
 
-def sash(bulk, stuff="accent"):
-    """Cloth wound around the waist, for those who wear no belt."""
+def sash(bulk, stuff="accent", out=0.0):
+    """Cloth wound around the waist, for those who wear no belt. [out] is room for what is below it."""
     b = bulk
     rows = Profile([(0.035, 0.118 * b + 0.012, 0.096 * b + 0.012), (0.085, 0.112 * b + 0.017, 0.090 * b + 0.017), (0.135, 0.102 * b + 0.014, 0.084 * b + 0.014)])
 
     def surface(degrees, height):
         width, depth = rows(height)[:2]
+        width, depth = width + out, depth + out
         fold = 0.004 * np.sin(height * 190 + np.sin(np.radians(degrees)) * 1.6)
         return around(degrees, width + fold, depth + fold, height + 0.010 * np.sin(np.radians(degrees)))
     return [Piece(wrap(Pattern(np.linspace(-180, 180, 25), np.linspace(0.035, 0.135, 9), stuff), surface, 0.004, back=False), "hips", SPINE)]

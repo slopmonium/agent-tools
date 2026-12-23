@@ -1,6 +1,7 @@
 """What an animator moves. Controls are bones that move no mesh: the joints of the body follow
 them. Places for hands and feet bend the arms and legs, hips, chest and head turn on their
-own, and the weapon takes the hands along. Fingers, toes and shoulders are turned directly."""
+own, and the weapon takes the hands along. Fingers, toes and shoulders are turned directly. What the
+left hand carries may have a control of its own, for when it leaves the hand."""
 import bpy
 import numpy as np
 
@@ -9,15 +10,22 @@ from kit.rig.armature import BODY, FRONT, LOOSE, UP, editing
 from kit.body.standard import SIDES
 
 BOTH = "both" ## on the left hand's control: 1 while it holds the right hand's weapon
+FREE = "free" ## on the control of what the left hand carries: 1 while that is out of the hand
+PAGES, SHUT = "pages", "shut" ## on the same: how many of its leaves are turned, and how far it is closed
+ITEM = "ctl_item_l"
+HOLDERS = {BOTH: "ctl_hand_l", FREE: ITEM, PAGES: ITEM, SHUT: ITEM} ## the bone each of these belongs to
 ELBOW_OUT, KNEE_OUT = 0.45, 0.50 ## how far behind an elbow and before a knee their controls are
 DIRECT = ("shoulder", "fingers", "tips", "thumb", "toes")
 COLORS = {"": "THEME09", "l": "THEME04", "r": "THEME01"}
 
 
-def add(rig, body, second):
+def add(rig, body, second, companion=None):
     """Adds the controls to the skeleton of a body, and what makes it follow them. [second] is how
     far below the first hand the other holds a weapon."""
     places = _places(body, second)
+    if companion:
+        grip = np.array(body.places()["grip_l"])
+        places[ITEM] = ("ctl_body", grip, grip + (0, 0, -0.12), "box", 0.22)
     data = rig.data
     with editing(rig):
         for name, (parent, at, to, _shape, _size) in places.items():
@@ -34,6 +42,8 @@ def add(rig, body, second):
             _show(rig, f"{joint}_{side}", shapes[shape], size, relative=True)
     _sort(data, places)
     _follow(rig)
+    if companion:
+        _let_go(rig, data, companion)
     for bone in rig.pose.bones:
         bone.rotation_mode = "QUATERNION"
 
@@ -89,16 +99,40 @@ def _follow(rig):
         roll.track_axis, roll.lock_axis = "TRACK_X", "LOCK_Y"
         _copy(rig, f"hand_{side}", "COPY_ROTATION", f"ctl_grip_{side}")
         _copy(rig, f"item_{side}", "COPY_ROTATION", f"ctl_hand_{side}")
-    left = rig.pose.bones["ctl_hand_l"]
-    left[BOTH] = 0.0
-    left.id_properties_ui(BOTH).update(min=0.0, max=1.0, description="1: holds the weapon of the right hand too")
-    left.property_overridable_library_set(f'["{BOTH}"]', True)
-    held = _copy(rig, "ctl_hand_l", "COPY_TRANSFORMS", "help_second")
-    driver = held.driver_add("influence").driver
+    _property(rig, BOTH, "1: holds the weapon of the right hand too")
+    _drive(rig, _copy(rig, "ctl_hand_l", "COPY_TRANSFORMS", "help_second"), BOTH)
+
+
+def _let_go(rig, data, companion):
+    """The item goes where its own control is, as far as it is free. Its halves and leaves are turned directly."""
+    _property(rig, FREE, "1: out of the hand, where this control is")
+    _property(rig, PAGES, "how many of its leaves are turned. Only a note, turn the leaves themselves")
+    _property(rig, SHUT, "how far it is closed. Only a note, turn the halves themselves")
+    _drive(rig, _copy(rig, "item_l", "COPY_TRANSFORMS", ITEM), FREE)
+    for name in companion.turned(0, 0):
+        next(each for each in data.collections if each.name.startswith("fingers")).assign(data.bones[name])
+
+
+def _property(rig, name, description):
+    """A number from 0 to 1 that can be animated."""
+    bone = rig.pose.bones[HOLDERS[name]]
+    bone[name] = 0.0
+    bone.id_properties_ui(name).update(min=0.0, max=1.0, description=description)
+    bone.property_overridable_library_set(f'["{name}"]', True)
+
+
+def _drive(rig, constraint, name):
+    """Lets such a number say how much a constraint counts."""
+    driver = constraint.driver_add("influence").driver
     driver.type = "AVERAGE"
     source = driver.variables.new()
     source.targets[0].id = rig
-    source.targets[0].data_path = f'pose.bones["ctl_hand_l"]["{BOTH}"]'
+    source.targets[0].data_path = path(HOLDERS[name], name)
+
+
+def path(bone, kind):
+    """Where Blender finds a value of a control."""
+    return f'pose.bones["{bone}"]' + (f'["{kind}"]' if kind in HOLDERS else f".{kind}")
 
 
 def _copy(rig, joint, kind, control, influence=1.0):

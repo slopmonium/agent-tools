@@ -21,6 +21,8 @@ Below about 0.8 or above 1.25 for one value, look closely at the joints next to 
 - `sheets`: joints for what swings, `cloth.cape_sheet`, `skirt_sheet` and `ribbon_sheet`. The same sheet goes to the part that hangs on it. Joints are called `title_column_row`.
 - `weapon`: what the tools have to know about it, see `body/weapon.py`. Two `edges` if it looks the same after half a turn. `near` is negative if it also reaches out behind the hand, like a spear.
 - `face`: `None` if the game draws it. The model then only has the UV square it lies on.
+- `modelled_face`: a `FaceLook` for a face made of shapes instead of a picture, see look.md. `pieces()` then leaves out `head.head()`.
+- `companion`: a book in the left hand that can float, see moves.md.
 - `follow_ups`: moves of a combo that begin where another is cut short.
 
 ## Parts there are
@@ -31,9 +33,13 @@ Below about 0.8 or above 1.25 for one value, look closely at the joints next to 
 | `gaze` | the drawn face |
 | `hair` | `scalp`, `short`, `lock`, `ribbon`, `braided_knot`, `as_one` |
 | `hands` | `hands` (bare or gloved), `gauntlets`, `cuffs` |
-| `legs` | `trousers`, `leg_plates`, `boots`, `sabatons` |
+| `legs` | `trousers`, `stockings`, `leg_plates`, `boots`, `heels`, `sabatons` |
 | `armour` | `breastplate`, `gorget`, `pauldrons`, `elbows`, `bracers`, `sleeves` |
 | `cloth` | `jacket`, `shirt`, `sash`, `scarf`, `belt`, `skirt` (coat tails too), `tabard`, `tassets`, `cape` |
+| `robes` | `gown` (long skirt, `gown_sheet`), `mantle` (`mantle_sheet`), `wide_sleeves`, `arms`, `bodice`, `collar`, `brooch` |
+| `tresses` | `strand` and `falling` for hair to the waist, on a `sheet` of joints |
+| `trinkets` | `quill`, `bow`, `key`, `chain` |
+| `books` | `tome` |
 | `weapons` | `sword`, `greatsword` |
 
 ## Writing a part
@@ -46,6 +52,8 @@ A part is a `Piece(form, origin, follow, finish)`. `form` is a `Form` of points 
 - **Weights** are functions in `body/skin.py`. Hard plates follow one joint. Armour that lies over cloth needs the cloth's rule or it will be poked through. Several cloths over each other get the same rule.
 - Make the right side and use `pair(...)` for both.
 - Layers need 4 to 10 mm between them, or they poke through in motion. Give cloth a thickness and a rim: `wrap(..., thick, lining)`.
+- What lies under a mantle has to be slim there: `sleeves(shoulder=0.72)`, `stockings(thigh=0.5)` below a gown. Nobody sees it, and it no longer pokes through.
+- The inside of a mantle or skirt shows in motion. Give it a colour of the dress, not a dark one, or it looks like a hole.
 - An elbow that bends 90 degrees gets thin where weights are half and half. Keep that zone narrow on the inner side. Plates hide it.
 
 Look at a new part at `--size 700` from half, right and backhalf, and in a move that bends the joint it sits on.

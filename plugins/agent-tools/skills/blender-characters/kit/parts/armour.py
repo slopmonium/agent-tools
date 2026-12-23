@@ -131,13 +131,15 @@ def pauldrons(size=0.88, crest=False):
     return pair(plates, Piece(crown.moved(scale=size), "arm_r", PAULDRON))
 
 
-def sleeves(bulk, stuff="cloth"):
-    """Cloth that gathers at the elbow, where plates leave it uncovered."""
+def sleeves(bulk, stuff="cloth", shoulder=1.0):
+    """Cloth that gathers at the elbow, where plates leave it uncovered. A smaller [shoulder] stays
+    under a mantle, which would let a raised arm through."""
     rows = Profile([(0.050, 0.015, 0.018), (0.040, 0.036 * bulk, 0.040 * bulk), (-0.01, 0.054 * bulk, 0.058 * bulk), (-0.10, 0.055 * bulk, 0.058 * bulk), (-0.20, 0.047 * bulk, 0.050 * bulk),
                     (-0.28, 0.044 * bulk, 0.047 * bulk), (-0.36, 0.042 * bulk, 0.044 * bulk), (-0.47, 0.034 * bulk, 0.036 * bulk)])
 
     def surface(degrees, height):
-        width, depth = rows(height)
+        slim = np.interp(height, [-0.17, -0.09], [1.0, shoulder])
+        width, depth = (row * slim for row in rows(height))
         lean = np.radians(degrees)
         folds = 0.0032 * np.sin(height * 175 + np.sin(lean) * 2.2 + np.cos(lean * 2)) * np.interp(height, [-0.45, -0.30, -0.12, -0.05], [0.2, 1, 0.8, 0])
         return around(degrees, width + folds, depth + folds, height)

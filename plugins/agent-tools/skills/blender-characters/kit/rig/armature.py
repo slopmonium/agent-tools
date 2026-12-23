@@ -29,10 +29,15 @@ def build(title, joints, model):
     for name in joints:
         (loose if name[-1].isdigit() else body).assign(data.bones[name])
     data.display_type = "STICK"
+    hang(model, rig)
+    return rig
+
+
+def hang(model, rig):
+    """Lets a mesh follow the joints that its vertex groups are named after."""
     model.parent = rig
     follow = model.modifiers.new("Armature", "ARMATURE")
     follow.object = rig
-    return rig
 
 
 class editing:

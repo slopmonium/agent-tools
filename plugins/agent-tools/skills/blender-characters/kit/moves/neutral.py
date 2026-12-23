@@ -15,14 +15,21 @@ along -Z with the right hand at +X. A turn is the one from rest, standing straig
     hand_l, hand_r     the middle of the fist. What it holds points along -Z from there
     foot_l, foot_r     the ankles
     elbow_*, knee_*    only where they are counts
-    hold               1 while the left hand holds the right hand's weapon too, else 0"""
+    hold               1 while the left hand holds the right hand's weapon too, else 0
+
+These can be left out:
+
+    curl_l, curl_r     1 for a fist, 0 for an open hand. The right one is closed, the left one while it holds
+    item_l, free       where the thing of the left hand is, and 1 while it is there instead of in the hand
+    pages, shut        how many of its leaves are turned, and how far it is closed, 0 to 1"""
 import json
 
 import numpy as np
 from mathutils import Matrix, Quaternion
 
 PLACES = ("root", "hips", "chest", "head", "hand_l", "hand_r", "foot_l", "foot_r", "elbow_l", "elbow_r", "knee_l", "knee_r")
-HOLD = "hold"
+HOLD, FREE, PAGES, SHUT = "hold", "free", "pages", "shut"
+NUMBERS = (HOLD, FREE, PAGES, SHUT, "curl_l", "curl_r") ## what is no place
 
 
 def load(path, fps):
@@ -58,7 +65,18 @@ def checked(title, move):
     outside = [at for at in (*move.get("keys", []), *move.get("blows", [])) if not 0 <= at <= last]
     if outside:
         raise ValueError(f"{title} has {last + 1} frames, but keys or blows at {outside}")
-    return {"keys": [0, last], "blows": [], "loop": False} | move | {"frames": [{HOLD: 0.0} | frame for frame in move["frames"]]}
+    return {"keys": [0, last], "blows": [], "loop": False} | move | {"frames": [_whole(frame) for frame in move["frames"]]}
+
+
+def _whole(frame):
+    """With everything that may be left out."""
+    frame = {HOLD: 0.0} | frame
+    return {FREE: 0.0, PAGES: 0.0, SHUT: 0.0, "curl_l": frame[HOLD], "curl_r": 1.0, "item_l": frame["hand_l"]} | frame
+
+
+def places(frame):
+    """What a frame holds, as matrices, without its numbers."""
+    return {name: placed(value) for name, value in frame.items() if name not in NUMBERS}
 
 
 def at_rate(move, given, wanted):
@@ -90,7 +108,7 @@ def blend(one, two, share):
     """A frame between two others."""
     if share == 0.0:
         return dict(one)
-    return {name: one[name] + (two[name] - one[name]) * share if name == HOLD else listed(between(placed(one[name]), placed(two[name]), share)) for name in one}
+    return {name: one[name] + (two[name] - one[name]) * share if name in NUMBERS else listed(between(placed(one[name]), placed(two[name]), share)) for name in one}
 
 
 def placed(value):

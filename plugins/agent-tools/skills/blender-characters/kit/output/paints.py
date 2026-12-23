@@ -1,5 +1,6 @@
 """How colours and shade reach the game. A project chooses one of these, or writes its own: a class
-with put_on(model), which gives a copy of the model that is ready to be exported, and clean_up()."""
+with put_on(model) and put_on_face(face), which give a copy that is ready to be exported, and
+clean_up(). A modelled face brings its colours as vertex colours."""
 from contextlib import contextmanager
 
 import bpy
@@ -11,14 +12,16 @@ LAYER = "Color"
 
 
 @contextmanager
-def painted(paint, model):
-    copy = paint.put_on(model)
+def painted(paint, model, face=None):
+    """Copies of the body and of the modelled face, if there is one."""
+    copies = [paint.put_on(model)] + ([paint.put_on_face(face)] if face else [])
     try:
-        yield copy
+        yield copies
     finally:
-        mesh = copy.data
-        bpy.data.objects.remove(copy)
-        bpy.data.meshes.remove(mesh)
+        for copy in copies:
+            mesh = copy.data
+            bpy.data.objects.remove(copy)
+            bpy.data.meshes.remove(mesh)
         paint.clean_up()
 
 
@@ -36,6 +39,14 @@ class Materials:
         _color(mesh, np.column_stack([shade, shade, shade, np.ones(len(shade))]))
         for slot in range(len(mesh.materials)):
             mesh.materials[slot] = self._plain(mesh.materials[slot])
+        return copy
+
+    def put_on_face(self, face):
+        copy = _copied(face)
+        colors = _painted_face(copy.data)
+        colors[:, :3] **= 2.2
+        _color(copy.data, colors)
+        copy.data.materials[0] = self._plain(copy.data.materials[0])
         return copy
 
     def clean_up(self):
@@ -81,15 +92,34 @@ class OneMaterial:
         mesh.polygons.foreach_get("loop_total", sizes)
         colors = paints[np.repeat(stuff, sizes)]
         colors[:, :3] = np.clip(colors[:, :3] * _by_corner(mesh)[:, None], 0, 1)
-        _color(mesh, colors)
+        _color(mesh, self._stored(colors))
         mesh.polygons.foreach_set("material_index", np.zeros(len(mesh.polygons), int))
         while len(mesh.materials) > 1:
             mesh.materials.pop()
         mesh.materials[0] = bpy.data.materials.get("figure") or bpy.data.materials.new("figure")
         return copy
 
+    def put_on_face(self, face):
+        """After the body, whose material it shares. All of it is lit like skin."""
+        copy = _copied(face)
+        colors = _painted_face(copy.data)
+        colors[:, 3] = self.kinds.get("skin", self.other)
+        _color(copy.data, self._stored(colors))
+        copy.data.materials[0] = bpy.data.materials["figure"]
+        return copy
+
     def clean_up(self):
         bpy.data.materials.remove(bpy.data.materials["figure"])
+
+    def _stored(self, colors):
+        return colors
+
+
+class Painted(OneMaterial):
+    """For Blender's own pictures, which take vertex colours to be linear."""
+
+    def _stored(self, colors):
+        return colors ** (2.2, 2.2, 2.2, 1.0)
 
 
 def _copied(model):
@@ -104,6 +134,15 @@ def _by_corner(mesh):
     mesh.loops.foreach_get("vertex_index", corners)
     mesh.attributes[SHADE].data.foreach_get("value", shade)
     return shade[corners]
+
+
+def _painted_face(mesh):
+    """RGBA by corner, taken off the mesh."""
+    layer = mesh.color_attributes[LAYER]
+    colors = np.zeros(len(mesh.loops) * 4)
+    layer.data.foreach_get("color", colors)
+    mesh.color_attributes.remove(layer)
+    return colors.reshape(-1, 4)
 
 
 def _color(mesh, colors):

@@ -9,6 +9,7 @@ import numpy as np
 
 from kit.body.body import Body
 from kit.moves import carry, ends, fit, neutral, poses, read, roll
+from kit.moves.gait import Gait
 from kit.moves.sheet import Sheet
 from kit.rig import record
 
@@ -58,6 +59,20 @@ class Moves(unittest.TestCase):
         for name in ("hand_l", "elbow_l", "foot_l", "knee_r", "hips", "head"):
             self.assertEqual(new["frames"][5][name], given["frames"][5][name], name)
         self.assertLess(np.abs(np.array(new["frames"][0]["hand_r"][:3]) - new["frames"][-1]["hand_r"][:3]).max(), 1e-6)
+
+    def test_a_foot_on_the_ground_moves_with_it(self):
+        for gait in (Gait(1.1, reach=0.33, height=0.86), Gait(2.5, stance=0.3, reach=0.25, height=0.86, lift=0.25, highest=0.36)):
+            keyed = gait.keyed({"hand": [(0, (0.3, 0.8, 0.0))]})
+            move, beyond = poses.drawn(keyed, read.pose(self.rig), self.body)
+            self.assertEqual(move["stride"], gait.stride)
+            self.assertLess(max(far for far, _frame in beyond.values()), 0.08)
+            for name, begin in (("ball_l", 0), ("ball_r", gait.last // 2)):
+                places = [place for _frame, place in keyed.keys[name]]
+                carrying = [places[(begin + step) % gait.last] for step in range(int(gait.stance * gait.last))]
+                for one, two in zip(carrying, carrying[1:]):
+                    self.assertAlmostEqual(two[2] - one[2], gait.stride / gait.last, 6)
+                self.assertGreater(min(place[1] for place in places), 0.0)
+            self.assertLess(places_differ(move["frames"][0], move["frames"][-1])[0], 1e-6)
 
     def test_a_hit_arrives_fast_and_stops_dead(self):
         track = poses._track([(0, (0.0,)), (10, (1.0,), poses.HIT), (20, (1.0,))], 20)[:, 0]

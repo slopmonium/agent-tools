@@ -1,8 +1,8 @@
 """Legs, their armour and the shoes."""
 import numpy as np
 
-from kit.shapes.form import Form, Profile, around, bump, curve, sweep
-from kit.shapes.patch import Pattern, wrap
+from kit.shapes.form import Form, Profile, around, ball, bump, curve, sweep
+from kit.shapes.patch import Pattern, lines, wrap
 from kit.shapes.piece import Piece, pair
 from kit.body.skin import ANKLE_CLOTH, LEG, SHIN_PLATE, SHOE, THIGH_PLATE
 
@@ -128,3 +128,83 @@ def _sole(foot, b):
         faces = [(i, (i + 1) % n, (i + 1) % n + n, i + n) for i in range(n)] + [tuple(range(n))[::-1], tuple(range(n, 2 * n))]
         sole.merge(Form().add(points, faces, "sole").outward())
     return sole
+
+
+def stockings(bulk, right, left=None, bare="skin", top="under", thigh=1.0):
+    """Legs in stockings of any height, with short trousers above them. Each side is given as
+    (height below the hip where it ends, what it is made of, its border), or None for a bare leg. A [thigh] below 1 leaves room
+    under a long dress."""
+    result = []
+    for sign, worn in ((1, right), (-1, left or right)):
+        result.append(_stocking(bulk, worn, bare, top, thigh) if sign > 0 else _stocking(bulk, worn, bare, top, thigh).mirrored())
+    return result
+
+
+def _stocking(bulk, worn, bare, top, thigh):
+    b = bulk
+    end, stuff, border = worn or (-2.0, bare, bare)
+    rows = Profile([
+        (0.04, 0.052 * b, 0.056 * b), (-0.06, 0.068 * b, 0.073 * b), (-0.18, 0.067 * b, 0.074 * b, -0.003), (-0.33, 0.055 * b, 0.062 * b, -0.004),
+        (-0.43, 0.046 * b, 0.052 * b, -0.004), (-0.50, 0.044 * b, 0.049 * b, 0.004), (-0.60, 0.047 * b, 0.057 * b, 0.013), (-0.74, 0.034 * b, 0.040 * b, 0.008), (-0.84, 0.027 * b, 0.033 * b),
+    ])
+
+    def surface(degrees, height):
+        width, depth, back = rows(height)
+        slim = 1 - (1 - thigh) * np.clip((height + 0.42) / 0.20, 0, 1)
+        width, depth = width * slim, depth * slim
+        knee = 0.004 * bump(degrees, 0, 30) * bump(height, -0.445, 0.030)
+        # A tight border presses a little into the thigh.
+        tight = 0.0022 * bump(height, end + 0.004, 0.010) * -1 + 0.0022 * bump(height, end + 0.026, 0.012) + np.where(height < end, 0.0012, 0.0)
+        short = np.where(height > -0.125, 0.003, 0.0)
+        return around(degrees, width + knee + tight + short, depth + knee + tight + short, height, back)
+
+    def made(_degrees, height):
+        if height > -0.125:
+            return top
+        return bare if height > end else border if height > end - 0.022 else stuff
+    heights = lines(-0.84, 0.04, 22, *(at for at in (-0.125, -0.126, end, end - 0.001, end - 0.022) if at > -0.84))
+    return Piece(wrap(Pattern(np.linspace(-180, 180, 19), heights, made), surface), "leg_r", LEG)
+
+
+def heels(bulk, lift=0.042, tall=0.0, stuff="leather", cuff="trim", strap=True):
+    """Shoes on a heel, for a foot that stands on its ball. With [tall] metres they are boots."""
+    b = bulk
+    foot = Profile([(-0.060, 0.003, 0.028 + lift, 0.0), (-0.057, 0.014, 0.050 + lift, 0.0), (-0.050, 0.023, 0.062 + lift, 0.0), (-0.035, 0.030, 0.066 + lift, 0.0), (-0.010, 0.033, 0.066 + lift, 0.0), (0.025, 0.033, 0.054 + lift * 0.8, 0.0),
+                    (0.060, 0.036, 0.050 + lift * 0.35, 0.002), (0.095, 0.038, 0.044, 0.003), (0.125, 0.031, 0.034, 0.002), (0.148, 0.016, 0.026, 0.001), (0.160, 0.004, 0.018, 0.0)])
+    arch = lambda along: lift * (1 - np.clip((np.asarray(along, float) + 0.030) / 0.115, 0, 1) ** 1.3 * 1.0) * np.where(np.asarray(along) > 0.085, 0.0, 1.0)
+
+    def upper(across, along):
+        width, high, side = foot(along)
+        angle, floor = np.pi * across, GROUND + 0.010 + arch(along)
+        return np.stack([side - np.cos(angle) * width * b * 1.04, floor + np.clip(np.sin(angle), 0, 1) ** 0.75 * np.maximum(GROUND + high - floor, 0.004), -along], axis=-1)
+    alongs = np.array([-0.060, -0.057, -0.050, -0.035, -0.010, 0.025, 0.045, 0.060, 0.078, 0.095, 0.112, 0.125, 0.138, 0.150, 0.160])
+    shoe = wrap(Pattern(np.linspace(0, 1, 13), alongs, stuff), upper)
+    # The sole, thin and bent, and the heel under it.
+    stations = np.array([-0.058, -0.045, -0.020, 0.010, 0.040, 0.070, 0.095, 0.120, 0.145, 0.161])
+    width, _high, side = foot(np.clip(stations, -0.054, 0.156))
+    floor = GROUND + arch(stations)
+    rim = [(o - w * b * 1.04 - 0.003, f, -a) for a, w, o, f in zip(stations, width, side, floor)] + [(o + w * b * 1.04 + 0.003, f, -a) for a, w, o, f in reversed(list(zip(stations, width, side, floor)))]
+    n, half = len(rim), len(stations)
+    points = [(x, y + up, z) for up in (0.0, 0.011) for x, y, z in rim]
+    faces = [(i, (i + 1) % n, (i + 1) % n + n, i + n) for i in range(n)]
+    faces += [(n - 1 - i, n - 2 - i, i + 1, i) for i in range(half - 1)] + [(i + n, i + 1 + n, n - 2 - i + n, n - 1 - i + n) for i in range(half - 1)]
+    sole = Form().add(points, faces, "sole").outward()
+    post = sweep([(0, GROUND, 0.038), (0, GROUND + 0.0005, 0.038), (0, GROUND + lift * 0.5, 0.036), (0, GROUND + lift + 0.004, 0.030), (0, GROUND + lift + 0.006, 0.030)], [0.004, 0.0125, 0.0135, 0.0215, 0.010], "sole", (0, 0, 1), 1.0)
+    pieces = [Piece(shoe, "shin_r", SHOE), Piece(sole, "shin_r", SHOE, "plate"), Piece(post, "shin_r", SHOE, "plate")]
+    if tall:
+        top = -0.40 + tall
+        leg = Profile([(-0.43, 0.030 * b, 0.037 * b, -0.002), (-0.38, 0.0325 * b, 0.0385 * b, 0.001), (-0.32, 0.037 * b, 0.043 * b, 0.006), (-0.22, 0.047 * b, 0.056 * b, 0.012), (-0.14, 0.052 * b, 0.063 * b, 0.014), (-0.02, 0.050 * b, 0.057 * b, 0.004)])
+
+        def shaft(degrees, height):
+            width, depth, back = leg(height)
+            peak = 0.022 * bump(degrees, 0, 40) * np.clip((height - top + 0.06) / 0.06, 0, 1)
+            folds = 0.0025 * np.sin(height * 170 + np.radians(degrees) * 2) * bump(height, -0.37, 0.035)
+            return around(degrees, width + 0.004 + folds, depth + 0.004 + folds, height + peak, back)
+        heights = np.concatenate([np.linspace(-0.425, top - 0.018, 12), [top - 0.016, top]])
+        pieces.append(Piece(wrap(Pattern(np.linspace(-180, 180, 21), heights, lambda _u, v: cuff if v > top - 0.017 else stuff), shaft, 0.004, "under", lambda _u, v: np.where(v > top - 0.017, 0.002, 0.0)), "shin_r", ANKLE_CLOTH))
+    elif strap:
+        ring = Profile([(-0.40, 0.034 * b, 0.041 * b, -0.002), (-0.375, 0.032 * b, 0.038 * b, 0.000)])
+        band = wrap(Pattern(np.linspace(-180, 180, 17), np.array([-0.392, -0.378]), stuff), lambda degrees, height: around(degrees, ring(height)[0], ring(height)[1], height, ring(height)[2]), 0.004)
+        band.merge(ball(0.006, cuff, (0.036 * b, -0.385, 0.0), (0.6, 1, 1), 8, 4))
+        pieces.append(Piece(band, "shin_r", ANKLE_CLOTH))
+    return pair(*pieces)

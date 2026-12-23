@@ -29,6 +29,7 @@ COMMANDS = [
     Command("touch", "tell which parts go through each other", "clean.touches"),
     Command("look", "a picture of the figure from several sides", "show.look", draws=True),
     Command("sheet", "a picture with frames of moves", "show.sheet", draws=True),
+    Command("faces", "a picture of a modelled face with each of its expressions", "show.faces", draws=True),
     Command("film", "a GIF of moves", "show.film", draws=True),
     Command("measure", "put a ruler over a reference picture and read its widths and colours", "script.measure", opens=False),
     Command("compare", "lay the model over a reference picture", "show.compare", draws=True),
@@ -58,9 +59,9 @@ def parser():
     for name in ("start", "remodel"):
         parts[name].add_argument("--face-size", type=int, default=512, help="pixels of the drawn face, if it has one")
     parts["settle"].add_argument("--frames", type=int, default=12, help="how long before the end it may begin to")
-    for name in ("look", "sheet", "film", "compare", "export", "measure"):
+    for name in ("look", "sheet", "faces", "film", "compare", "export", "measure"):
         parts[name].add_argument("--to", metavar="FILE", help="where to write it")
-    for name, views, size in (("look", ["front", "half", "left", "back"], 420), ("sheet", ["half", "backhalf"], 260), ("film", ["half", "backhalf"], 420)):
+    for name, views, size in (("look", ["front", "half", "left", "back"], 420), ("sheet", ["half", "backhalf"], 260), ("film", ["half", "backhalf"], 420), ("faces", ["front", "half", "left"], 420)):
         parts[name].add_argument("--views", nargs="+", default=views, help="front, half, left, backhalf, back, righthalf, right or degrees", type=_view)
         parts[name].add_argument("--size", type=int, default=size, help="pixels of one picture")
     parts["look"].add_argument("--move", help="stand as in the first frame of this")

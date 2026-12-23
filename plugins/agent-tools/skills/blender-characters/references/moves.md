@@ -19,9 +19,13 @@ A move is an action. A marker named `blow` says when a hit lands. The properties
 4. **After it:** hips and chest sink 2 or 3 frames further while the weapon stays. That is where weight comes from.
 5. **Hold** the end for 8 to 15 frames, then come back slowly. Feet move while they carry no weight, never slide.
 
+Hands without a weapon take the same care: `aim` is then the side of the thumb, and `curl` opens and closes the fist. A push ends with open, stretched fingers, a throw goes from a fist to an open hand in the three frames of the blow.
+
 Weight for something heavy: sink before lifting it, go up on the toes, fall with it instead of pushing it, sit back and strain to pull it free, and be thrown back a little when it comes. Take at least a second. The head looks at the target all the time.
 
 `pose` says when a hand or foot is asked to go beyond its reach. Move the hips or the chest toward it instead of stretching.
+
+Moves of a combo flow into each other: the next one begins in the pose that the one before has when it may be cut short, for every part, or something jumps.
 
 Between two opposite aims of a weapon put a key that says which way around it goes, or it passes through the body.
 
@@ -29,11 +33,23 @@ Between two opposite aims of a weapon put a key that says which way around it go
 
 `Altered(keys)` in `<name>_moves.py` gives new keys to a few parts of a move that is there, such as one arm of a walk, and leaves the rest as it is. In a loop the keys go round.
 
+## Walking and running
+
+`Gait(stride=1.09, ...).keyed({"hand": [...], ...})` from `moves/gait.py` makes the feet, hips and chest of a walk or run, and the arms get keys that go round. A foot that carries weight moves exactly with the ground, so it cannot slide. Character is in the numbers: `bounce` and `sway` for weight, `twist` and `turn` for a stride from the hips, `lean`, `width`. For a run `stance` goes below a half, so that there is a moment in the air, `lowest` to about 0.16, and `lift` up with `highest` early.
+
+`pose` says when a leg is too short. Then make `reach` or `stride` smaller, or the hips are pulled into a crouch and a run looks like a row of lunges.
+
 An arm that swings: shoulders lead, the hand comes 1 or 2 frames after the opposite foot, what it holds 3 to 5 after. The hand hangs almost at the arm's full length. If it stays at one height or the elbow is as high as the shoulder, the arm looks nailed to the body.
 
 ## Loops
 
 `breathing()` and `drifting()` in `moves/loops.py` turn a still pose into one that lives. A figure that stands perfectly still looks broken, one that sways more than a centimetre looks drunk.
+
+A list of steps is done in order, such as `"ready": [READY, breathing()]`.
+
+## Things that float
+
+A character's `companion` (`body/companion.py`, `parts/books.py`) is a book on the left palm that can leave it. `free` is 1 while it is in the air at `item`, turned by `item_aim` and `item_flat`. `pages` turns its leaves and `shut` closes it. What floats while its owner swings both arms has to stay out of the way: past the shoulder and still, or eyes follow it instead of the blow. On the way back it should not cross the face.
 
 ## Cleaning
 

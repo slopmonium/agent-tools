@@ -8,6 +8,7 @@ from kit.output.stance import height, stand
 from kit.rig import record
 
 TALL = 1.45 ## of the figure's height in the height of a picture
+CLOSE = 0.34 ## metres of a picture of the face
 
 
 def look(path, views=("front", "half", "left", "back"), move=None, size=420):
@@ -39,6 +40,21 @@ def moves(path, titles, count=8, views=("half", "backhalf"), size=260):
             rows.append(row)
             names.append(f"{title} {view} | frames {', '.join(map(str, chosen))} of {int(action.frame_range[1])}")
     return pictures.sheet(rows, path, names)
+
+
+def faces(path, views=("front", "half", "left"), size=420):
+    """The modelled face, calm and with each expression. A row for each view."""
+    camera = _camera(size, size, TALL)
+    stand(camera.rig, weapon=False)
+    camera.close_on(camera.rig.data.bones["head"], CLOSE)
+    keys = camera.face.data.shape_keys.key_blocks
+    rows = [[] for _view in views]
+    for shown in keys: # the first is the calm face
+        for key in keys[1:]:
+            key.value = float(key == shown)
+        for row, view in zip(rows, views):
+            row.append(camera.take(view))
+    return pictures.sheet(rows, path, [f"{view} | calm, {', '.join(key.name for key in keys[1:])}" for view in views])
 
 
 def film(path, titles, views=("half", "backhalf"), size=420, rate=30, pace=1.0):

@@ -2,9 +2,11 @@
 import bpy
 from PIL import Image
 
+from kit.commands.job import Stop
 from kit.output import camera, preview, stance
 from kit.reference import compare as comparing
 from kit.reference import drawing
+from kit.rig import record
 
 
 def look(job):
@@ -18,6 +20,12 @@ def sheet(job):
 
 def film(job):
     job.say(preview.film(job.picture("moves.gif"), [action.name for action in job.actions()], tuple(job.views), job.size, pace=job.pace))
+
+
+def faces(job):
+    if not record.face(job.rig):
+        raise Stop(f"{job.name} has no modelled face.")
+    job.say(preview.faces(job.picture("faces.png"), tuple(job.views), job.size))
 
 
 def compare(job):

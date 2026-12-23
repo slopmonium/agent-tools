@@ -32,6 +32,7 @@ var moves := FigureMoves.new(figure)                      # blows_of("slash"), p
 ## Cloth
 
 - **A capsule pushes to its nearest side.** After a violent move a cape slips past a narrow capsule around the body and stays in front of it. Hold it with thick bars that lie across the back, hips and legs, and limit how high it can go at the shoulders. Test it: after each move the middle of the cape has to be behind the chest or the hips.
+- **A long skirt or waist-long hair is more than chains can do.** Side by side they know nothing of each other, so a knee pokes between two of them, and one capsule per leg makes the skirt stand out like a bell. Treat the joints as a net of points instead: keep lengths, let neighbours give way a little, push points *and the middles between them* out of the legs, and turn the joints to where the points went. What helped there: a push to the outside counts only for columns on that side of the leg, fading instead of switching; pushes are mostly not kept as speed, or cloth flutters; no push directly below the pinned row, or it bulges at the hips; hair is kept behind the shoulders when leaning, but not past the end of the back.
 - Layers over each other need different thickness, or the skirt pokes through the cape.
 - Heavy, slow cloth: low stiffness, high gravity. A skirt needs three times the stiffness of a cape.
 - A figure that is moved far in one frame has to `reset()` its simulation.
