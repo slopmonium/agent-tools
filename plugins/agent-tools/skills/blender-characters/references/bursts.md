@@ -1,0 +1,70 @@
+# Bursts
+
+The big move of a character, as in Genshin Impact, Zenless Zone Zero or Wuthering Waves: three to four seconds in which the camera leaves the player, the world changes and one blow decides. It is a move, a camera scene and a show of effects on one clock. What follows was learned by making two of them, mostly from what their first versions got wrong.
+
+## Settle first
+
+- **One idea** that only this character could have, in a sentence: a champion holds court, an archivist strikes her foes from the record. Everything in the scene serves it. Offer two or three as sentences.
+- **Does the fight go on?** If it does, make the performer invulnerable until the end: the burst is then also a dodge. If not, enemies must not move at all.
+- **Does time stop at the hit?** Ask. It is common, but the user of the first two bursts wanted none, and it is cheap to try late.
+- **A setting** that keeps the camera with the player and leaves the effects.
+
+## One clock
+
+The time of the ability drives everything: the move, the shots, the effects, the sounds. Nothing runs on a timer of its own, or a slow phone tears them apart. After moving the blow or changing the length, go through the move, the ability (blow, when it may be cut short, end, invulnerability), the shots, the moments of the show, and the sounds. A test should compare them.
+
+## Beats
+
+At 60 frames a second, for 3.5 seconds with the blow at about 2.2:
+
+| Seconds | Beat | What it needs |
+|---|---|---|
+| 0 - 0.9 | Drawing near | The camera travels to the face and slows down there. The body does one clear thing, such as planting the sword |
+| 0.9 - 1.15 | Eyes | Nearly still. Without this moment the rest has nothing to break |
+| - 1.35 | Winding up | Low and away from the target, slow at its end |
+| 1.35 - 1.5 | The act | A stroke of 0.12 s, or a leap. The camera whips along |
+| - 2.2 | Silence | Hardly any motion or sound while its result shows. Then the last wind-up, high |
+| 2.2 | The blow | 3 to 6 frames, down with the whole body |
+| - 3.2 | Impact | Effects at their largest for about 0.7 s, then they fall apart. The body recovers all the while |
+| - 3.5 | Home | The camera glides to the player's own view, who may act from here on |
+
+**If it lacks weight, look at the pacing before the poses.** Even motion from beginning to end is weightless, however large it is. Weight is the contrast: stillness, a crack, silence, a slam.
+
+## The body after the blow
+
+- One recovery, as long as the impact: she sinks 5 frames further, stays low with the head bowed, lifts the eyes, then rises slowly and draws the weapon up. Hips, chest, head and hands each turn once and do not go back.
+- A pose that is held for a second while the light burns looks like a doll.
+- A body thrown about anew by each wave of the effect looks as if it were in pain. The sinking is all the shock it has to show.
+- The feet stay where they landed until the hips are high enough to step.
+
+## Camera
+
+- **One hard cut** in the whole burst, two at most. Between other shots move the camera, 0.3 s for a turn around the figure and 0.07 s for a whip. Six shots with a cut each were "too many cuts too quickly".
+- The last shot ends close to the player's own view and way of looking, so that the return is not a cut either.
+- **Show the ones who are hit.** From behind the performer's shoulder, performer to one side and all foes in the picture. A face at the moment of the blow is worth less than what the blow does.
+- Head and body may face different ways, but the eyes belong on the foes, also when the body turns to the camera. In key poses the head turns in the space of the figure, not of the chest.
+- During the impact the camera lingers: a slow drift, no new shot. Low and wide makes effects tall. If the figure is too small there to be seen, that is fine as long as her motion is quiet.
+- Measure shots from the performer (right, up, back), and from a joint for close-ups, so that they work anywhere. Test that the joints they name exist: a wrong name may fall back to the feet without a word.
+- Plan for walls: play the shot from the other side or leave it out. Hide whoever stands between the lens and the performer.
+
+## Effects
+
+- **Longer must not mean slower.** An effect whose shader runs from 0 to 1 over its life moves in slow motion when its life is stretched, and the player reads it as time slowing down. Give it two clocks: one for appearing and fading, one for how its pattern flows, at its usual speed.
+- What bursts apart once, such as splinters and rings, comes again in two or three waves 0.4 s apart, each about 0.8 as large, at full speed.
+- Everything in the show ends together or in an order: light, then the things it built, then marks on the ground.
+- An effect over the whole screen (ink, paper, negative) can leave the performer as they are: a second camera, exactly where the first one is, draws only the figure onto a clear texture of half size, without lights, sky or haze, and the shader skips where it is not clear. It exists only during the burst. Copy the camera right before drawing, or the outline lags a frame behind.
+- The interface fades out. Hide touch controls by making them clear, as hidden ones let go of the fingers on them.
+
+## Shaders
+
+Whatever is drawn for the first time stalls a browser. Show every material of the burst for one picture behind the loading screen, those of the screen effect and the second camera too: without lights and haze the same figure needs other shader programs. Count them: wrap `WebGL2RenderingContext.prototype.linkProgram` in the page and look for calls while the burst runs.
+
+## Making and showing it
+
+1. Film the plain move from two sides first (`film`), then the scene in the game.
+2. Look at a sheet of every 5th frame of the scene. Is the face free? Who is in the picture at the blow? What moves in the silence?
+3. Send the user a GIF of the scene in the game at real speed. Software rendering is slower than real time, so film at a fixed frame rate and join the frames. A stop measured in real time does not show in such a film.
+4. Expect several rounds, and change one of pacing, camera, body or effects in each. When the user likes a part, say that it stays, and keep the version before.
+5. Then `roll` and `touch` once more, as every change of keys can turn the weapon.
+
+Cloth: a cape flies over the head when a figure falls 3 m in a quarter of a second. Watch for it from the front.

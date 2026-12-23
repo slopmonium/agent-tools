@@ -17,7 +17,7 @@ A move is an action. A marker named `blow` says when a hit lands. The properties
 2. **Wind-up:** a third to half of the time before the blow, moving away from the target. The last moment before it turns is slow.
 3. **Blow:** 3 to 6 frames from the highest point to the hit. Mark the keys there `HIT`: the part arrives at full speed and stops dead. Without that the hit is soft, whatever the pose.
 4. **After it:** hips and chest sink 2 or 3 frames further while the weapon stays. That is where weight comes from.
-5. **Hold** the end for 8 to 15 frames, then come back slowly. Feet move while they carry no weight, never slide.
+5. **Hold** the end for 8 to 15 frames, then come back slowly. Feet move while they carry no weight, never slide. If the effect of the blow lasts longer, the way back does too: one slow motion, neither a frozen pose nor several jolts.
 
 Hands without a weapon take the same care: `aim` is then the side of the thumb, and `curl` opens and closes the fist. A push ends with open, stretched fingers, a throw goes from a fist to an open hand in the three frames of the blow.
 
@@ -28,6 +28,8 @@ Weight for something heavy: sink before lifting it, go up on the toes, fall with
 Moves of a combo flow into each other: the next one begins in the pose that the one before has when it may be cut short, for every part, or something jumps.
 
 Between two opposite aims of a weapon put a key that says which way around it goes, or it passes through the body.
+
+The great move of a character, with a camera and effects of its own, has its own guide: bursts.md.
 
 ## Changing a part of a move
 
