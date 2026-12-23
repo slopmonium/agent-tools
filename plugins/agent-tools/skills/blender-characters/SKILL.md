@@ -49,7 +49,7 @@ Settle with the user, as each of these is dear to change later: who the characte
 
 1. **Model.** Change `characters/<name>.py`, then `remodel` and `look`. It takes seconds and keeps all moves. With a reference, `compare` shows where shapes differ.
 2. **Moves.** `take` neutral moves, `borrow` from another character, or `pose` your own from key poses in `<name>_moves.py`. Then `sheet`, and look.
-3. **Clean**, in this order: `ready` first, because every move starts and ends there. Then for each move `reach`, `roll`, `untangle`, `steady`, `roll`, `settle`, and `touch` has to say `clear`.
+3. **Clean**, in this order: `ready` first, because every move starts and ends there. Then for each move `reach`, `roll`, `untangle`, `steady`, `roll`, `settle`, and `touch` has to say `clear`. Last, `still` names the joints that fidget and says whether a planted weapon is on the ground.
 4. **Show the user** a `film` of new moves and ask before going on. Stills hide what is wrong with timing.
 5. **Export**, and check in the game itself, from the game's own camera.
 

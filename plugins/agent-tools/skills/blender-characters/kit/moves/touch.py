@@ -4,6 +4,7 @@ import bpy
 import numpy as np
 from mathutils.bvhtree import BVHTree
 
+from kit.moves import spans
 from kit.rig import anatomy
 
 PARTS = {"fingers": "hand", "tips": "hand", "thumb": "hand", "fore": "forearm", "roll": "forearm", "arm": "upper arm", "swing": "upper arm", "shoulder": "pauldron", "leg": "thigh", "foot": "shin", "toes": "shin", "item": "weapon", "neck": "head", "torso": "trunk", "waist": "trunk", "hips": "trunk"}
@@ -32,7 +33,7 @@ def look(rig, model, action):
 
 
 def told(found):
-    lines = [f"{a} and {b} in {_spans(frames)} (most in {max(frames, key=frames.get)}: {max(frames.values())})" for (a, b), frames in found.items()]
+    lines = [f"{a} and {b} in {spans.told(frames)} (most in {max(frames, key=frames.get)}: {max(frames.values())})" for (a, b), frames in found.items()]
     return "; ".join(lines) or "clear"
 
 
@@ -57,13 +58,3 @@ def _pairs():
         for part in (f"forearm {own}", f"hand {own}"):
             result += [(part, thing) for thing in (*middle, f"upper arm {other}", f"pauldron {other}")]
     return result + [("forearm l", "forearm r"), ("hand l", "forearm r"), ("hand r", "forearm l")]
-
-
-def _spans(frames):
-    result = []
-    for frame in sorted(frames):
-        if result and frame == result[-1][1] + 1:
-            result[-1][1] = frame
-        else:
-            result.append([frame, frame])
-    return ", ".join(f"{first}-{last}" if last > first else str(first) for first, last in result)

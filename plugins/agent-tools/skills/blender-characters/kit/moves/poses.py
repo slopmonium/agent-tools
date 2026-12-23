@@ -50,6 +50,8 @@ class Keyed:
     main: list = None
     ## Metres that one round of a walk or run covers.
     stride: float = None
+    ## Pairs of frames, from and to, in which the weapon rests on the ground. Tools then leave it there.
+    planted: list = field(default_factory=list)
 
 
 @dataclass
@@ -98,7 +100,7 @@ def drawn(keyed, ready, body, weapon=None):
         frames.append(frame)
         _note(beyond, far, number)
     keys = keyed.main or sorted({key[0] for key in keyed.keys.get("hips", [(0,)])} | {0, keyed.last, *keyed.blows})
-    return {"frames": frames, "keys": keys, "blows": keyed.blows, "loop": keyed.loop} | ({"stride": keyed.stride} if keyed.stride else {}), beyond
+    return {"frames": frames, "keys": keys, "blows": keyed.blows, "loop": keyed.loop} | ({"stride": keyed.stride} if keyed.stride else {}) | ({"planted": keyed.planted} if keyed.planted else {}), beyond
 
 
 def _check(keys, known):

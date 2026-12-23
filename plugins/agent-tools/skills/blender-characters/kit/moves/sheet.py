@@ -16,6 +16,8 @@ class Sheet:
         self.first, self.last = (int(end) for end in action.frame_range)
         self.loops = bool(action.get("loop", False))
         self.blows = sorted(marker.frame for marker in action.pose_markers if marker.name == BLOW)
+        ends = [int(end) - self.first for end in action.get("planted", ())]
+        self.planted = [row for begin, end in zip(ends[::2], ends[1::2]) for row in range(begin, end + 1)] ## rows
         self._curves, self._values = {}, {}
         for curve in action.fcurves:
             self._curves.setdefault(curve.data_path, []).append(curve)

@@ -32,6 +32,9 @@ def move(rig, action):
         frames = frames[:1]
     keys = {round(point.co.x) - first for curve in action.fcurves for point in curve.keyframe_points if curve.data_path.startswith('pose.bones["ctl_hips"]')}
     result = {"frames": frames, "keys": sorted(key for key in keys if 0 <= key < len(frames)) or [0], "blows": sorted(marker.frame - first for marker in action.pose_markers if marker.name == BLOW), "loop": loop}
+    if "planted" in action:
+        ends = [min(int(end) - first, len(frames) - 1) for end in action["planted"]] # one frame may stand for all
+        result["planted"] = [list(pair) for pair in zip(ends[::2], ends[1::2])]
     return result | ({"stride": float(action["stride"])} if "stride" in action else {})
 
 

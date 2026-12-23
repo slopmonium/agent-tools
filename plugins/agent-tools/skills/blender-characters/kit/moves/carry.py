@@ -1,7 +1,8 @@
 """Turns neutral moves into actions for the controls, one for each move.
 
 Blows become pose markers named "blow". The ground covered by a walk or run cycle is kept in
-the action's property "stride", in metres, and "loop" says whether it repeats."""
+the action's property "stride", in metres, and "loop" says whether it repeats. "planted" has the
+first and last frame of each time in which the weapon rests on the ground."""
 import bpy
 import numpy as np
 from mathutils import Matrix, Quaternion, Vector
@@ -23,7 +24,8 @@ WRIST_IN, WRIST_OUT, ROLL = np.radians(24), np.radians(34), np.radians(85)
 
 def carry(rig, moves, follow_ups=None, clear=True):
     """The moves have to fit the body, see fit.py. If [clear], arms and weapon are led around each
-    other and the body. A follow-up is a move that only comes after another, by name: that one and
+    other and the body, except where the weapon is planted at some time: this would lift it, and
+    untangle.py does not. A follow-up is a move that only comes after another, by name: that one and
     the frame it is cut at. It then starts from there, instead of from the ready pose. An action
     that exists is replaced."""
     body, weapon = record.body(rig), record.weapon(rig)
@@ -37,10 +39,12 @@ def carry(rig, moves, follow_ups=None, clear=True):
         action["loop"] = move["loop"]
         if "stride" in move:
             action["stride"] = move["stride"]
+        if "planted" in move:
+            action["planted"] = [end for ends in move["planted"] for end in ends]
         for frame in move["blows"]:
             action.pose_markers.new(BLOW).frame = frame
         frames = move["frames"] if len(move["frames"]) > 1 else move["frames"] * 2
-        clearing = clear and len(frames) > 2
+        clearing = clear and len(frames) > 2 and not move.get("planted")
         if clearing and weapon:
             _lead_weapon_around(frames, body, weapon)
         _write(action, _channels(rig, body, weapon, frames, clearing), move["keys"])

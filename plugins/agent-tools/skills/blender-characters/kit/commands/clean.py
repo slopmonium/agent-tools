@@ -3,7 +3,7 @@ import bpy
 import numpy as np
 
 from kit.commands.job import READY
-from kit.moves import ends, reach, roll, solids, steady, touch, untangle
+from kit.moves import ends, fidgets, ground, reach, roll, solids, spans, steady, touch, untangle
 
 NEAR, TURNED = 0.08, 20.0 ## metres and degrees
 
@@ -12,6 +12,17 @@ def touches(job):
     figure = job.model
     for action in job.actions():
         job.say(f"{action.name}: {touch.told(touch.look(job.rig, figure, action))}")
+
+
+def restless(job):
+    """What moves although it should not: joints that fidget, and a planted weapon off the ground."""
+    for action in job.actions():
+        told = [f"{joint} jolts by up to {max(frames.values()) * 1000:.0f} mm in {spans.told(frames)}" for joint, frames in fidgets.look(job.rig, action).items()] or ["joints are calm"]
+        gap = ground.gap(job.rig, job.model, action)
+        if gap:
+            metres, frame = gap
+            told.append(f"the planted weapon is at most {abs(metres) * 100:.1f} cm {'above' if metres > 0 else 'below'} the ground, in {frame}")
+        job.say(f"{action.name}: {'; '.join(told)}")
 
 
 def calm(job):
