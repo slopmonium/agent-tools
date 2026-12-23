@@ -30,15 +30,23 @@ def as_one(points):
     return unit(way)
 
 
-def lock(places, width, stuff="hair", depth=0.42, steps=8, shade=1.0, start=0.55, full=0.35, sharp=0.75):
+def lock(places, width, stuff="hair", depth=0.42, steps=8, shade=1.0, start=0.55, full=0.35, sharp=0.75, tips=None):
     """One lock through places on the head: degrees, height, distance. It is widest [full] of
-    the way along."""
-    path = curve([on_head(*place) for place in places], steps)
+    the way along. [tips] is where along it the colour begins to turn into the second one of its
+    stuff, and where it has."""
+    return tuft([on_head(*place) for place in places], width, away, stuff, depth, steps, shade, start, full, sharp, tips)
+
+
+def tuft(path, width, outward, stuff="hair", depth=0.42, steps=8, shade=1.0, start=0.55, full=0.35, sharp=0.75, tips=None):
+    """A lock through any points, such as in a tail that stands off the head."""
+    path = curve(path, steps)
     along = np.linspace(0, 1, steps)
     taper = np.where(along < full, start + (1 - start) * np.sin(along / full * np.pi / 2), np.maximum(1 - ((along - full) / (1 - full)) ** 1.7, 0) ** sharp)
     # Darker where it grows and lighter toward the tip.
     shades = np.repeat(shade * np.interp(along[1:-1], [0, 0.5, 1], [0.90, 1.0, 1.06]), len(LOCK))
-    return sweep(path, width * taper, stuff, away, depth, LOCK, np.concatenate([shades, [shade * 0.9, shade * 1.06]]))
+    turned = np.zeros(steps) if tips is None else np.clip((along - tips[0]) / (tips[1] - tips[0]), 0, 1)
+    second = np.concatenate([np.repeat(turned[1:-1], len(LOCK)), turned[[0, -1]]])
+    return sweep(path, width * taper, stuff, outward, depth, LOCK, np.concatenate([shades, [shade * 0.9, shade * 1.06]]), second=second)
 
 
 def scalp(hairline, knot, reach=0.92, columns=72, rows=9):

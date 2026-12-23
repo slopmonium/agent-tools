@@ -208,3 +208,44 @@ def heels(bulk, lift=0.042, tall=0.0, stuff="leather", cuff="trim", strap=True):
         band.merge(ball(0.006, cuff, (0.036 * b, -0.385, 0.0), (0.6, 1, 1), 8, 4))
         pieces.append(Piece(band, "shin_r", ANKLE_CLOTH))
     return pair(*pieces)
+
+
+def boot_straps(bulk, heights=(-0.17, -0.25, -0.33), stuff="under", metal="trim"):
+    """Around the shafts of boots(), with a buckle on the outside of each."""
+    b = bulk
+    leg = Profile([(-0.44, 0.038 * b, 0.050 * b, -0.010), (-0.40, 0.040 * b, 0.049 * b, -0.006), (-0.34, 0.043 * b, 0.050 * b, 0.0), (-0.22, 0.055 * b, 0.064 * b, 0.010), (-0.14, 0.060 * b, 0.071 * b, 0.013), (-0.04, 0.058 * b, 0.066 * b, 0.005)])
+    bands, buckles = Form(), Form()
+    for number, at in enumerate(heights):
+        def surface(degrees, height):
+            width, depth, back = leg(height)
+            return around(degrees, width + 0.007, depth + 0.007, height + 0.010 * np.cos(np.radians(degrees + 40 * number)), back)
+        bands.merge(wrap(Pattern(np.linspace(-180, 180, 19), np.array([at - 0.011, at + 0.011]), stuff), surface, 0.004))
+        place = surface(np.array([68.0]), np.array([at]))[0]
+        buckles.merge(ball(0.0165, metal, place, (0.55, 0.95, 1.0), 4, 4), ball(0.0085, stuff, place * (1.10, 1, 1.0), (0.6, 1, 1), 4, 4))
+    return pair(Piece(bands, "shin_r", ANKLE_CLOTH), Piece(buckles, "shin_r", ANKLE_CLOTH))
+
+
+def toe_caps(bulk, stuff="metal", border="trim", begin=0.092):
+    """Metal over the front of the foot, for boots()."""
+    foot = Profile(FOOT)
+
+    def upper(across, along):
+        width, high, side = foot(along)
+        angle = np.pi * across
+        return np.stack([side - np.cos(angle) * (width * bulk * 1.04 + 0.004), GROUND + 0.018 + np.clip(np.sin(angle), 0, 1) ** 0.75 * (high - 0.012), -along * 1.02], axis=-1)
+    cap = wrap(Pattern(np.linspace(0, 1, 11), np.array([begin, begin + 0.010, 0.120, 0.138, 0.150, 0.158]), lambda _u, v: border if v < begin + 0.010 else stuff), upper, 0.003, back=False)
+    return pair(Piece(cap, "shin_r", SHOE, "plate"))
+
+
+def shin_guards(bulk, stuff="iron", border="trim", top=-0.065, low=-0.330):
+    """One bent plate over the front of each boot, rising to a point below the knee."""
+    b = bulk
+    leg = Profile([(-0.40, 0.040 * b, 0.049 * b, -0.006), (-0.34, 0.043 * b, 0.050 * b, 0.0), (-0.22, 0.055 * b, 0.064 * b, 0.010), (-0.14, 0.060 * b, 0.071 * b, 0.013), (-0.04, 0.058 * b, 0.066 * b, 0.005)])
+
+    def plate(across, along):
+        height = top + (low - top) * along + (0.050 * np.clip(1 - np.abs(across), 0, 1) ** 1.2) * (1 - along)
+        width, depth, back = leg(height)
+        degrees = across * (62 - 20 * along)
+        return around(degrees, width + 0.012, depth + 0.012 + 0.010 * bump(degrees, 0, 14), height, back)
+    form = wrap(Pattern(lines(-1, 1, 11, -0.86, 0.86), lines(0, 1, 8, 0.06, 0.95), lambda u, v: border if abs(u) > 0.86 or v < 0.06 or v > 0.95 else stuff), plate, 0.006, lift=lambda u, v: np.where((np.abs(u) > 0.85) | (v < 0.07) | (v > 0.94), 0.0025, 0.0), back=False)
+    return pair(Piece(form, "shin_r", SHIN_PLATE, "plate"))

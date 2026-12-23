@@ -12,15 +12,17 @@ RIBBON = [(-1.0, 0.0), (-0.5, 1.0), (0.5, 1.0), (1.0, 0.0), (0.5, -1.0), (-0.5, 
 
 
 class Form:
-    """Points, faces, what each face is made of, and how light each point is painted."""
+    """Points, faces, what each face is made of, how light each point is painted, and how far its
+    colour has turned into the second one of its stuff, from 0 to 1."""
 
     def __init__(self):
         self.points = np.zeros((0, 3))
         self.faces = []
         self.stuff = []
         self.shade = np.zeros(0)
+        self.second = np.zeros(0)
 
-    def add(self, points, faces, stuff, shade=1.0):
+    def add(self, points, faces, stuff, shade=1.0, second=0.0):
         """[stuff] is one name, or one for each face."""
         first = len(self.points)
         points = np.asarray(points, float).reshape(-1, 3)
@@ -28,11 +30,12 @@ class Form:
         self.faces += [tuple(first + int(i) for i in face) for face in faces]
         self.stuff += [stuff] * len(faces) if isinstance(stuff, str) else list(stuff)
         self.shade = np.concatenate([self.shade, np.broadcast_to(np.asarray(shade, float), len(points))])
+        self.second = np.concatenate([self.second, np.broadcast_to(np.asarray(second, float), len(points))])
         return self
 
     def merge(self, *others):
         for other in others:
-            self.add(other.points, other.faces, other.stuff, other.shade)
+            self.add(other.points, other.faces, other.stuff, other.shade, other.second)
         return self
 
     def moved(self, by=(0, 0, 0), scale=1.0, turn=None):
@@ -40,11 +43,11 @@ class Form:
         points = self.points * scale
         if turn is not None:
             points = points @ np.asarray(turn, float).T
-        return Form().add(points + np.asarray(by, float), self.faces, self.stuff, self.shade)
+        return Form().add(points + np.asarray(by, float), self.faces, self.stuff, self.shade, self.second)
 
     def mirrored(self):
         """Its other side, left for right."""
-        return Form().add(self.points * (-1, 1, 1), [face[::-1] for face in self.faces], self.stuff, self.shade)
+        return Form().add(self.points * (-1, 1, 1), [face[::-1] for face in self.faces], self.stuff, self.shade, self.second)
 
     def outward(self):
         """Turns the faces of a closed form to the outside."""
@@ -104,7 +107,7 @@ def unit(vectors):
     return vectors / np.maximum(length, 1e-9)
 
 
-def sweep(path, widths, stuff, outward, depth=1.0, section=ROUND, shade=1.0, loop=False):
+def sweep(path, widths, stuff, outward, depth=1.0, section=ROUND, shade=1.0, loop=False, second=0.0):
     """A closed body along a path. Its ends are points, so give the last widths as wanted
     just before them. [outward] is a direction, or a function that gives one for a point.
     [depth] is how thick it is for its width."""
@@ -132,7 +135,7 @@ def sweep(path, widths, stuff, outward, depth=1.0, section=ROUND, shade=1.0, loo
         for step in range(n):
             faces.append((tip, (step + 1) % n, step))
             faces.append((tip + 1, (total - 1) * n + step, (total - 1) * n + (step + 1) % n))
-    return Form().add(points, faces, stuff, shade).outward()
+    return Form().add(points, faces, stuff, shade, second).outward()
 
 
 def ball(radius, stuff, at=(0, 0, 0), scale=(1, 1, 1), columns=10, rows=6, shade=1.0):

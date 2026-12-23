@@ -14,6 +14,7 @@ FACE_SIZE = 0.17
 FACE = "face"
 NO_FACE = (-1.0, 2.0)
 SHADE = "shade"
+SECOND = "second"
 LIMBS = {"arm": ("arm", "fore", "roll", "hand", "fingers", "tips", "thumb", "pauldron", "shoulder"), "leg": ("leg", "shin", "foot", "toes")}
 
 
@@ -21,7 +22,7 @@ def build(title, pieces, body, sheets, palette, picture=None):
     """[pieces] are modelled on the standard body and take the shape of this one. [picture] are the
     rows of colours of a drawn face, which then lies on the skin of pieces that are marked for it."""
     origins = standard.origins(body.bulk)
-    points, faces, stuff, shade, normals, groups, face_points, carried = [], [], [], [], [], {}, [], []
+    points, faces, stuff, shade, second, normals, groups, face_points, carried = [], [], [], [], [], [], {}, [], []
     for piece in pieces:
         form, first = piece.form, len(np.concatenate(points)) if points else 0
         on_standard = form.points + np.array(origins[piece.origin])
@@ -32,6 +33,7 @@ def build(title, pieces, body, sheets, palette, picture=None):
         faces += [tuple(first + i for i in face) for face in form.faces]
         stuff += _with_face(form) if piece.face and picture is not None else form.stuff
         shade.append(form.shade)
+        second.append(form.second)
         carried.append(np.full(len(form.points), _carrier(weights)))
         normals.append(leaning(form, corner_normals(shaped, piece.finish, piece.normals), piece.rounded))
         face_points.append(form.points if piece.face else np.full((len(form.points), 3), np.nan))
@@ -57,6 +59,8 @@ def build(title, pieces, body, sheets, palette, picture=None):
     mesh.polygons.foreach_set("use_smooth", [True] * len(faces))
     painted = mesh.attributes.new(SHADE, "FLOAT", "POINT")
     painted.data.foreach_set("value", shade)
+    turned = mesh.attributes.new(SECOND, "FLOAT", "POINT")
+    turned.data.foreach_set("value", np.concatenate(second))
     _lay_face(mesh, face_points, corners)
     if picture is not None:
         _show_face(mesh.materials[names.index(FACE)], picture)
@@ -120,8 +124,9 @@ def _lay_face(mesh, face_points, corners):
 def _material(name, stuff):
     """Shown with its painted shade."""
     material = bpy.data.materials.get(name) or bpy.data.materials.new(name)
-    linear = tuple(c / 12.92 if c <= 0.04045 else ((c + 0.055) / 1.055) ** 2.4 for c in stuff.color)
-    material["paint"] = stuff.color
+    linear, last = _linear(stuff.color), stuff.second or stuff
+    material["paint"], material["glow"] = stuff.color, stuff.glow
+    material["second_paint"], material["second_glow"] = last.color, last.glow
     material.diffuse_color = (*linear, 1)
     material.metallic, material.roughness = stuff.metal, stuff.rough
     material.use_backface_culling = True
@@ -135,6 +140,8 @@ def _material(name, stuff):
     mix = nodes.new("ShaderNodeVectorMath")
     mix.operation = "SCALE"
     mix.inputs[0].default_value = linear
+    if stuff.second:
+        links.new(_turning(nodes, links, linear, _linear(last.color)), mix.inputs[0])
     linear_shade = nodes.new("ShaderNodeMath")
     linear_shade.operation, linear_shade.inputs[1].default_value = "POWER", 2.2
     links.new(painted.outputs["Fac"], linear_shade.inputs[0])
@@ -144,6 +151,20 @@ def _material(name, stuff):
         surface.inputs["Emission Color"].default_value = (*linear, 1)
         surface.inputs["Emission Strength"].default_value = stuff.glow
     return material
+
+
+def _linear(color):
+    return tuple(c / 12.92 if c <= 0.04045 else ((c + 0.055) / 1.055) ** 2.4 for c in color)
+
+
+def _turning(nodes, links, first, last):
+    """The colour between two, by how far each point has turned."""
+    turned, between = nodes.new("ShaderNodeAttribute"), nodes.new("ShaderNodeMix")
+    turned.attribute_name, between.data_type = SECOND, "RGBA"
+    colors = [socket for socket in between.inputs if socket.type == "RGBA"]
+    colors[0].default_value, colors[1].default_value = (*first, 1), (*last, 1)
+    links.new(turned.outputs["Fac"], between.inputs[0])
+    return next(socket for socket in between.outputs if socket.type == "RGBA")
 
 
 def _show_face(material, picture):
