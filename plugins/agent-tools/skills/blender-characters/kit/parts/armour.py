@@ -138,7 +138,8 @@ def sleeves(bulk, stuff="cloth", shoulder=1.0):
     def ease(degrees, place):
         lean = np.radians(degrees)
         folds = 0.0032 * np.sin(place * 175 + np.sin(lean) * 2.2 + np.cos(lean * 2)) * np.interp(place, [-0.45, -0.30, -0.12, -0.05], [0.2, 1, 0.8, 0])
-        return 0.007 + folds - (1 - shoulder) * 0.050 * np.interp(place, [-0.17, -0.09], [0.0, 1.0])
+        loose = np.interp(place, [-0.335, -0.305], [0.0, 1.0]) # below the elbow a bracer lies close over it
+        return -0.004 + (0.011 + folds) * loose - (1 - shoulder) * 0.050 * np.interp(place, [-0.17, -0.09], [0.0, 1.0])
     return pair(limbs.sleeve(bulk, ease, 0.085, -0.475, stuff, thick=0.0))
 
 
