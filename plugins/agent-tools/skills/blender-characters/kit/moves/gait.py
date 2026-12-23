@@ -3,9 +3,13 @@ the body answers: it sinks into each step, leans over the leg it stands on, and 
 
     Gait(stride=1.09, reach=0.34).keyed({"hand": [...], "aim": [...]})
 
-What a character is like shows in the numbers: a soldier sinks deep and turns her shoulders, a scholar
-keeps her head level. Arms are up to the character, with keys as in poses.py that go round. The left
-foot lands at the start of a round and the right one in the middle."""
+What a character is like shows in the numbers. None of them should be near zero: a trunk that glides
+along over busy legs looks stiff. Arms are up to the character, with keys as in poses.py that go
+round. What they hold still before the body is `carried` by the chest. The left foot lands at the
+start of a round and the right one in the middle.
+
+The stride belongs to the speed it is played at: people take 1.7 to 2.2 steps a second when they walk
+and 2.6 to 3.2 when they run. Shorter strides shuffle."""
 from dataclasses import dataclass
 
 import numpy as np
@@ -38,11 +42,15 @@ class Gait:
     twist: float = 7.0
     turn: float = 8.0
     drop: float = 3.0
+    ## Degrees that the chest bends to the side, over the leg that carries.
+    bend: float = 2.5
     ## Degrees that hips, chest and head lean, positive is back, and how much the chest nods at a step.
     hips_lean: float = -2.0
     lean: float = -3.0
     head: float = -2.0
     nod: float = 1.0
+    ## How much of the chest's turning and bending the head goes along with, a little later. 0 is fixed on the way ahead.
+    follow: float = 0.3
     ## Which way hips and chest are turned all the time.
     aside: float = 0.0
     ## The foot: how high it swings, toes up when landing, heel up when it leaves and right after that.
@@ -54,22 +62,35 @@ class Gait:
     kick: float = 18.0
     toe_out: float = 5.0
 
-    def keyed(self, others):
-        """[others] are keys for the arms and whatever else goes along."""
+    def keyed(self, others, carried=None):
+        """[others] are keys for the arms and whatever else goes along. [carried] are places and
+        directions that go with the chest, as {"left": place, "left_aim": direction}."""
         at = np.arange(self.last) / self.last
-        round_, late = 2 * np.pi * at, 2 * np.pi * (at - 0.03)
+        round_, late, later = 2 * np.pi * at, 2 * np.pi * (at - 0.03), 2 * np.pi * (at - 0.09)
         down = np.cos(2 * (round_ - 2 * np.pi * self.lowest))
         nod = np.cos(2 * (round_ - 2 * np.pi * (self.lowest + 0.05)))
         keys = {
             "hips": self._listed(-self.sway * np.sin(round_), self.height - self.bounce * down, self.forward + 0 * at),
             "pelvis": self._listed(self.hips_lean + 0 * at, self.aside - self.twist * np.cos(round_), -self.drop * np.sin(round_)),
-            "chest": self._listed(self.lean - self.nod * nod, self.aside + self.turn * np.cos(late), 0.6 * self.drop * np.sin(late)),
-            "head": self._listed(self.head + 0.5 * self.nod * nod, 0 * at, 0 * at),
+            "chest": self._listed(self.lean - self.nod * nod, self.aside + self.turn * np.cos(late), self.bend * np.sin(late)),
+            "head": self._listed(self.head + 0.6 * self.nod * np.cos(2 * (later - 2 * np.pi * self.lowest)), self.follow * self.turn * np.cos(later), self.follow * self.bend * np.sin(later)),
         }
+        for name, value in (carried or {}).items():
+            keys[name] = self._with_chest(name, value, keys)
         for side, sign, ahead in (("l", -1, 0.0), ("r", 1, 0.5)):
             ball, sole = zip(*(self._foot((share + ahead) % 1.0, sign) for share in at))
             keys[f"ball_{side}"], keys[f"sole_{side}"] = list(enumerate(ball)), list(enumerate(sole))
         return Keyed(self.last, keys=keys | others, loop=True, stride=self.stride, main=list(range(0, self.last + 1, 4)))
+
+    def _with_chest(self, name, value, keys):
+        """A direction turns with the chest. A place also goes where the hips go."""
+        moves_too, result = not name.endswith(("aim", "flat")), []
+        for (frame, (_pitch, turn, _bend)), (_frame, hips) in zip(keys["chest"], keys["hips"]):
+            angle = np.radians(turn - self.aside)
+            x, y, z = value
+            x, z = x * np.cos(angle) + z * np.sin(angle), z * np.cos(angle) - x * np.sin(angle)
+            result.append((frame, (x + hips[0], y + hips[1] - self.height, z + hips[2] - self.forward) if moves_too else (x, y, z)))
+        return result
 
     def _listed(self, *parts):
         return [(frame, tuple(float(part[frame]) for part in parts)) for frame in range(self.last)]
