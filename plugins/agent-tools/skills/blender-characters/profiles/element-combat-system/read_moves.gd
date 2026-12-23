@@ -21,7 +21,9 @@ func _initialize() -> void:
 func _read() -> void:
 	var arguments := OS.get_cmdline_user_args()
 	var definition: ActorDefinition = load(arguments[0])
-	var look := definition.figure
+	# The game changes a figure's size as a whole, so moves are read at the ordinary one.
+	var look: FigureDefinition = definition.figure.duplicate()
+	look.size = 1.0
 	var stance := PoseLibrary.stance_for(look.weapon)
 	_rig = FigureRig.new(look)
 	_solver = PoseSolver.new(_rig, stance.fit)
@@ -36,7 +38,6 @@ func _read() -> void:
 			moves[ability.animation] = _played(PoseLibrary.find(ability.animation, look.weapon), ability.duration, cues)
 	for title in EXTRAS:
 		moves[title] = _played(PoseLibrary.find(title, look.weapon), EXTRAS[title], [])
-	# The built-in figure changes its size as a whole, after it is posed.
 	var written := { "fps": RATE, "body": { "bulk": look.bulk }, "moves": moves }
 	FileAccess.open(arguments[1], FileAccess.WRITE).store_string(JSON.stringify(written))
 	for title: String in moves:
@@ -52,6 +53,8 @@ func _abilities_of(definition: ActorDefinition) -> Array[AbilityDefinition]:
 		for item: Variant in value if value is Array else [value]:
 			if item is AbilityDefinition:
 				result.append(item)
+			elif item is EnemyAttack:
+				result.append(item.ability)
 	return result
 
 
