@@ -8,6 +8,8 @@ class Stuff:
     rough: float = 0.75
     metal: float = 0.0
     glow: float = 0.0
+    ## Another Stuff that it can turn into from point to point, such as the dyed tips of hair. See Form.second.
+    second: object = None
 
 
 WHITE, BLACK = (1.0,) * 3, (0.0,) * 3
@@ -21,13 +23,17 @@ def mixed(one, two, share):
     return tuple(a + (b - a) * share for a, b in zip(one, two))
 
 
+def _made(stuff):
+    return stuff if isinstance(stuff, Stuff) else Stuff(stuff)
+
+
 def palette(skin, hair, cloth, under, metal, trim, accent, lining=None, glow=None, **more):
     """[cloth] is the main garment and [under] what is worn below it. [trim] borders things and
     [accent] is the one colour that catches the eye. More stuffs can be given by name, as colours
     or as Stuff, and replace these."""
     result = {
-        "skin": Stuff(skin), "hair": Stuff(hair), "metal": Stuff(metal, 0.35, 0.35), "trim": Stuff(trim, 0.35, 0.35), "blade": Stuff(mixed(metal, WHITE, 0.15), 0.35, 0.35),
+        "skin": _made(skin), "hair": _made(hair), "metal": Stuff(metal, 0.35, 0.35), "trim": Stuff(trim, 0.35, 0.35), "blade": Stuff(mixed(metal, WHITE, 0.15), 0.35, 0.35),
         "cloth": Stuff(cloth), "under": Stuff(mixed(under, WHITE, 0.06)), "leather": Stuff(mixed(under, rgb("7a5240"), 0.45)), "sole": Stuff(mixed(under, BLACK, 0.55)),
         "accent": Stuff(accent), "lining": Stuff(lining or mixed(accent, BLACK, 0.4)), "glow": Stuff(glow or accent, glow=0.8),
     }
-    return result | {name: stuff if isinstance(stuff, Stuff) else Stuff(stuff) for name, stuff in more.items()}
+    return result | {name: _made(stuff) for name, stuff in more.items()}

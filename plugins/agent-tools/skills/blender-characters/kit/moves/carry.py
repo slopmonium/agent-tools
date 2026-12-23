@@ -1,7 +1,8 @@
 """Turns neutral moves into actions for the controls, one for each move.
 
 Blows become pose markers named "blow". The ground covered by a walk or run cycle is kept in
-the action's property "stride", in metres, and "loop" says whether it repeats."""
+the action's property "stride", in metres, and "loop" says whether it repeats. "planted" has the
+first and last frame of each time in which the weapon rests on the ground."""
 import bpy
 import numpy as np
 from mathutils import Matrix, Quaternion, Vector
@@ -23,7 +24,8 @@ WRIST_IN, WRIST_OUT, ROLL = np.radians(24), np.radians(34), np.radians(85)
 
 def carry(rig, moves, follow_ups=None, clear=True):
     """The moves have to fit the body, see fit.py. If [clear], arms and weapon are led around each
-    other and the body. A follow-up is a move that only comes after another, by name: that one and
+    other and the body, except where the weapon is planted at some time: this would lift it, and
+    untangle.py does not. A follow-up is a move that only comes after another, by name: that one and
     the frame it is cut at. It then starts from there, instead of from the ready pose. An action
     that exists is replaced."""
     body, weapon = record.body(rig), record.weapon(rig)
@@ -37,10 +39,12 @@ def carry(rig, moves, follow_ups=None, clear=True):
         action["loop"] = move["loop"]
         if "stride" in move:
             action["stride"] = move["stride"]
+        if "planted" in move:
+            action["planted"] = [end for ends in move["planted"] for end in ends]
         for frame in move["blows"]:
             action.pose_markers.new(BLOW).frame = frame
         frames = move["frames"] if len(move["frames"]) > 1 else move["frames"] * 2
-        clearing = clear and len(frames) > 2
+        clearing = clear and len(frames) > 2 and not move.get("planted")
         if clearing and weapon:
             _lead_weapon_around(frames, body, weapon)
         _write(action, _channels(rig, body, weapon, frames, clearing), move["keys"])
@@ -102,11 +106,8 @@ def _channels(rig, body, weapon, frames, clearing):
             pose.move(f"ctl_knee_{side}", knee - (at[f"shin_{side}"] + Vector((0, 0, -KNEE_OUT))))
             _bend_toes(pose, side, foot, Vector(joints[f"toes_{side}"].at) - at[f"foot_{side}"])
 
-            grip = place[f"hand_{side}"]
             shoulder, elbow = arms[index][side]
-            pole = (shoulder + grip.translation) / 2 + _aside(elbow - shoulder, grip.translation - shoulder) * 0.5
-            pose.move(f"ctl_elbow_{side}", pole - (at[f"fore_{side}"] + Vector((0, 0, ELBOW_OUT))))
-            held = _moved(grip, at[f"grip_{side}"])
+            held = _moved(place[f"hand_{side}"], at[f"grip_{side}"])
             if side == "l":
                 if both < 0.999 or last_free is None:
                     last_free = held
@@ -117,10 +118,13 @@ def _channels(rig, body, weapon, frames, clearing):
                 pose.keep("ctl_hand_l", held)
             else:
                 pose.put("ctl_hand_r", held)
+            grip = held @ Matrix.Translation(at[f"grip_{side}"]) # where the hand really is, on the weapon or not
+            pole = (shoulder + grip.translation) / 2 + _aside(elbow - shoulder, grip.translation - shoulder) * 0.5
+            pose.move(f"ctl_elbow_{side}", pole - (at[f"fore_{side}"] + Vector((0, 0, ELBOW_OUT))))
             fist = reader[side].hold(shoulder, elbow, grip.translation, -grip.to_3x3().col[2])
             pose.turn(f"ctl_grip_{side}", _about(fist, at[f"grip_{side}"], Vector()))
-            _raise_shoulder(pose, side, sign, chest.inverted() @ (grip.translation - shoulder))
-            for joint, degrees in fingers.bends(rig, frame[f"curl_{side}"]).items():
+            _raise_shoulder(pose, side, sign, chest.inverted() @ (grip.translation - shoulder), chest.inverted() @ (elbow - shoulder).normalized())
+            for joint, degrees in fingers.bends(rig, frame[f"curl_{side}"], side).items():
                 pose.bend(f"{joint}_{side}", (0, 0, 1), degrees * sign)
         if companion:
             _carry_companion(pose, companion, place, frame, at["grip_l"])
@@ -269,8 +273,8 @@ def _bend_toes(pose, side, foot, ball):
     pose.bend(f"toes_{side}", (1, 0, 0), max(-pitch, 0) * 0.8 * (1 - _smooth(0.03, 0.12, height)))
 
 
-def _raise_shoulder(pose, side, sign, reach):
-    """The shoulder goes along with an arm that reaches up or forward."""
-    up, forward = 24 * _smooth(-0.15, 0.55, reach.y), 16 * _smooth(0.15, 0.6, -reach.z) - 10 * _smooth(0.1, 0.5, reach.z)
+def _raise_shoulder(pose, side, sign, reach, upper):
+    """The shoulder goes along with an arm that reaches up or forward, and with a raised elbow."""
+    up, forward = max(24 * _smooth(-0.15, 0.55, reach.y), 26 * _smooth(-0.95, 0.35, upper.y)), 16 * _smooth(0.15, 0.6, -reach.z) - 10 * _smooth(0.1, 0.5, reach.z)
     turn = Quaternion((0, 0, 1), np.radians(up * sign)) @ Quaternion((0, 1, 0), np.radians(forward * sign))
     pose.bend(f"shoulder_{side}", turn.axis, np.degrees(turn.angle))

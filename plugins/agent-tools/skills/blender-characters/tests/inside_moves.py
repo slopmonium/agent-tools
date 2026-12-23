@@ -6,12 +6,15 @@ sys.path.insert(0, sys.argv[-1])
 
 import bpy
 import numpy as np
+from mathutils import Quaternion
 
 from kit.body.body import Body
-from kit.moves import carry, ends, fit, neutral, poses, read, roll
+from kit.moves import carry, ends, fidgets, fit, ground, neutral, poses, reach, read, roll, steady, untangle
 from kit.moves.gait import Gait
-from kit.moves.sheet import Sheet
+from kit.moves.pendulum import pendulum
+from kit.moves.sheet import Sheet, at_rest
 from kit.rig import record
+from kit.rig.anatomy import ITEM
 
 OTHER = Body(bulk=1.1, size=1.2, thigh=1.1, upper_arm=0.9, head=0.9)
 
@@ -25,6 +28,20 @@ def places_differ(one, two):
         if not name.startswith(("elbow", "knee")):
             degrees = max(degrees, np.degrees(a.to_quaternion().rotation_difference(b.to_quaternion()).angle) % 360)
     return metres, min(degrees, 360 - degrees)
+
+
+class BallAndStick:
+    """Stands in for solids.Solids, which takes long to build: a ball for the chest and a line for the weapon."""
+    RADIUS = 0.12
+
+    def __init__(self):
+        ways = np.random.default_rng(1).normal(size=(60, 3))
+        self.points = {ITEM: np.linspace((0.0, 0.1, 0.0), (0.0, 0.8, 0.0), 40), "torso": ways / np.linalg.norm(ways, axis=1)[:, None] * self.RADIUS}
+        self.bones = list(self.points)
+
+    def distance(self, part, points):
+        far = np.linalg.norm(points, axis=1) - self.RADIUS if part == "torso" else np.ones(len(points))
+        return np.arange(len(points)), far
 
 
 class Moves(unittest.TestCase):
@@ -75,7 +92,7 @@ class Moves(unittest.TestCase):
             self.assertLess(places_differ(move["frames"][0], move["frames"][-1])[0], 1e-6)
 
     def test_a_hit_arrives_fast_and_stops_dead(self):
-        track = poses._track([(0, (0.0,)), (10, (1.0,), poses.HIT), (20, (1.0,))], 20)[:, 0]
+        track = poses.track([(0, (0.0,)), (10, (1.0,), poses.HIT), (20, (1.0,))], 20)[:, 0]
         self.assertGreater(track[10] - track[9], 0.12)
         self.assertAlmostEqual(track[12], 1.0)
         self.assertLessEqual(track.max(), 1.0 + 1e-9)
@@ -104,7 +121,7 @@ class Moves(unittest.TestCase):
     def test_mistakes_are_named(self):
         with self.assertRaisesRegex(ValueError, "frame 0: .*hips"):
             neutral.checked("x", {"frames": [{}]})
-        with self.assertRaisesRegex(ValueError, "keys or blows"):
+        with self.assertRaisesRegex(ValueError, "keys, blows"):
             neutral.checked("x", {"frames": [{name: [0] * 7 for name in neutral.PLACES}], "blows": [4]})
 
     def test_moves_settle_where_they_should(self):
@@ -135,6 +152,141 @@ class Moves(unittest.TestCase):
     def test_rolling_never_takes_the_long_way(self):
         _before, weapon, _fist, _new_fist = roll.calm(self.rig, bpy.data.actions["slash"].copy())
         self.assertLess(np.abs(np.diff(weapon)).max(), 45)
+
+    def test_a_free_arm_slows_down_where_it_turns_around(self):
+        places = np.array([place for _frame, place in pendulum(32, (-0.2, 0.9, 0.2), (-0.2, 0.8, 0.0), (-0.2, 0.9, -0.2), late=0)])
+        self.assertTrue(np.allclose(places[[0, 8, 16]], [(-0.2, 0.9, 0.2), (-0.2, 0.8, 0.0), (-0.2, 0.9, -0.2)]))
+        ways = np.diff(np.vstack([places, places[:2]]), axis=0)
+        self.assertLess(np.linalg.norm(np.diff(ways, axis=0), axis=1).max(), 0.3 * np.linalg.norm(ways, axis=1).max())
+
+    def test_a_hand_on_the_weapon_has_a_reach_too(self):
+        weapon, ready = record.weapon(self.rig), read.pose(self.rig)
+        far = {"hold": [(0, 1)], "hand": [(0, (0.75, 1.0, -0.2))]}
+        _move, beyond = poses.drawn(poses.Keyed(4, far), ready, self.body, weapon)
+        self.assertGreater(beyond["hand_l"][0], 0.05)
+
+    def test_the_left_elbow_goes_with_the_hand_on_the_weapon(self):
+        weapon, ready = record.weapon(self.rig), read.pose(self.rig)
+        keys = {"hold": [(0, 1)], "hand": [(0, (0.05, 1.05, -0.30))], "aim": [(0, (0.0, 0.6, -0.8))], "elbow_l": [(0, (-1.0, 0.0, 0.0))]}
+        elbows = []
+        for left in ((-0.3, 0.8, 0.0), (0.3, 1.4, -0.3)): # where the hand would be without the weapon
+            move, _beyond = poses.drawn(poses.Keyed(4, keys | {"left": [(0, left)]}), ready, self.body, weapon)
+            carry.carry(self.rig, {"held": move}, clear=False)
+            elbows.append(read.pose(self.rig, "held")["elbow_l"][:3])
+        self.assertLess(np.abs(np.subtract(*elbows)).max(), 0.01)
+
+    def test_elbows_that_fidget_become_steady(self):
+        action = bpy.data.actions["ready"].copy()
+        sheet = Sheet(self.rig, action)
+        hands = read.move(self.rig, action)["frames"]
+        middle = len(sheet) // 2
+        self.assertEqual(fidgets.look(self.rig, action), {})
+        sheet.values("ctl_elbow_r", "location")[middle:middle + 6:2] += (0.4, 0.0, 0.2)
+        sheet.write("ctl_elbow_r", "location")
+        found = fidgets.look(self.rig, action)
+        self.assertEqual(list(found), ["elbow_r"])
+        self.assertLessEqual({middle, middle + 2, middle + 4}, set(found["elbow_r"]))
+        self.assertLessEqual(set(found["elbow_r"]), set(range(middle - 3, middle + 8)))
+        (before, after), _left = steady.calm(self.rig, action).values()
+        self.assertLess(after, before / 5)
+        self.assertEqual(fidgets.look(self.rig, action), {})
+        for old, new in zip(hands, read.move(self.rig, action)["frames"]):
+            self.assertLess(np.abs(np.subtract(old["hand_r"][:3], new["hand_r"][:3])).max(), 0.001)
+
+    def test_an_elbow_that_takes_the_long_way_is_found(self):
+        action = bpy.data.actions["ready"].copy()
+        self.assertEqual(steady.circling(self.rig, action), {})
+        sheet = Sheet(self.rig, action)
+        with at_rest(self.rig):
+            arms = steady._arms(self.rig, sheet, "r")
+            for row, turn in enumerate(np.linspace(0, 2 * np.pi, len(sheet))):
+                steady._point(self.rig, sheet, row, "r", arms[row], turn)
+        sheet.write("ctl_elbow_r", "location")
+        found = steady.circling(self.rig, action)
+        self.assertEqual(list(found), ["r"])
+        first, last = found["r"]
+        self.assertGreater(last - first, len(sheet) * 0.7)
+
+    def test_a_planted_weapon_is_known_everywhere(self):
+        ready = read.pose(self.rig)
+        move, _beyond = poses.drawn(poses.Keyed(20, {}, planted=[(5, 9)]), ready, self.body)
+        carry.carry(self.rig, {"planted": move}, clear=False)
+        action = bpy.data.actions["planted"]
+        self.assertEqual(Sheet(self.rig, action).planted, [5, 6, 7, 8, 9])
+        given = neutral.checked("planted", read.move(self.rig, action))
+        self.assertEqual(neutral.at_rate(given, 30, 60)["planted"], [[10, 18]])
+        self.assertEqual(fit.fit(given, self.body, OTHER)["planted"], [[5, 9]])
+
+    def test_a_still_loop_can_lean_on_its_weapon(self):
+        move, _beyond = poses.drawn(poses.Keyed(20, {}, loop=True, planted=[(0, 20)]), read.pose(self.rig), self.body)
+        carry.carry(self.rig, {"leaning": move}, clear=False)
+        given = neutral.checked("leaning", read.move(self.rig, bpy.data.actions["leaning"]))
+        self.assertEqual((len(given["frames"]), given["planted"]), (1, [[0, 0]]))
+
+    def planted(self, keys, clear=False):
+        """A move whose weapon is planted in frames 8 to 10."""
+        move, _beyond = poses.drawn(poses.Keyed(16, keys, blows=[8], planted=[(8, 10)]), read.pose(self.rig), self.body, record.weapon(self.rig))
+        carry.carry(self.rig, {"planted": move}, clear=clear)
+        return bpy.data.actions["planted"]
+
+    def test_only_a_planted_weapon_is_measured(self):
+        action, model = self.planted({}), record.model(self.rig)
+        before, _frame = ground.gap(self.rig, model, action)
+        sheet = Sheet(self.rig, action)
+        sheet.values("ctl_hand_r", "location")[[9, 12]] += (0.0, 0.0, 0.05) # 12 does not count
+        sheet.write("ctl_hand_r", "location")
+        after, frame = ground.gap(self.rig, model, action)
+        self.assertAlmostEqual(after - before, 0.05, 2)
+        self.assertEqual(frame, 9)
+        self.assertIsNone(ground.gap(self.rig, model, bpy.data.actions["slash"]))
+
+    def test_cleaning_leaves_a_planted_weapon_where_it_is(self):
+        out_of_reach = {"hand": [(0, poses.REST), (8, (0.75, 1.0, -0.4)), (10, (0.75, 1.0, -0.4)), (16, poses.REST)], "flat": [(0, poses.REST), (8, (1.0, 0.3, 0.0)), (10, (1.0, 0.3, 0.0)), (16, poses.REST)]}
+        action = self.planted(out_of_reach)
+        places, turns = (Sheet(self.rig, action).values("ctl_hand_r", kind)[8:11].copy() for kind in ("location", "rotation_quaternion"))
+        self.assertGreater(reach.ease(self.rig, action)["r"][0], 0.05)
+        roll.calm(self.rig, action)
+        sheet = Sheet(self.rig, action)
+        self.assertLess(np.abs(sheet.values("ctl_hand_r", "location")[8:11] - places).max(), 0.002)
+        for old, new in zip(turns, sheet.values("ctl_hand_r", "rotation_quaternion")[8:11]):
+            degrees = np.degrees(Quaternion(old).rotation_difference(Quaternion(new)).angle)
+            self.assertLess(min(degrees, 360 - degrees, abs(180 - degrees)), 2.0) # a sword looks the same after half a turn
+
+    def test_giving_a_move_leaves_a_planted_weapon_where_it_is(self):
+        in_the_chest = {"hand": [(0, (0.05, 1.0, -0.1))], "aim": [(0, (0.0, 0.2, 1.0))]}
+        places = [Sheet(self.rig, self.planted(in_the_chest, clear)).values("ctl_hand_r", "location")[8:11] for clear in (False, True)]
+        self.assertLess(np.abs(np.subtract(*places)).max(), 0.001)
+
+    def test_untangling_leaves_a_planted_weapon_where_it_is(self):
+        through_the_body = {"hand": [(0, poses.REST), (4, (0.05, 1.0, -0.1)), (12, (0.05, 1.0, -0.1))], "aim": [(0, poses.REST), (4, (0.0, 0.2, 1.0)), (12, (0.0, 0.2, 1.0))]}
+        move, _beyond = poses.drawn(poses.Keyed(12, through_the_body, planted=[(8, 10)]), read.pose(self.rig), self.body, record.weapon(self.rig))
+        carry.carry(self.rig, {"planted": move}, clear=False)
+        action = bpy.data.actions["planted"]
+        before = Sheet(self.rig, action).values("ctl_hand_r", "location").copy()
+        untangle.Untangler(self.rig, BallAndStick(), action).run(lambda _told: None)
+        moved = np.abs(Sheet(self.rig, action).values("ctl_hand_r", "location") - before).max(axis=1)
+        self.assertLess(moved[8:11].max(), 0.002)
+        self.assertGreater(moved.max(), 0.01)
+
+    def test_an_arm_never_snaps_straight(self):
+        action = bpy.data.actions["ready"].copy()
+        sheet = Sheet(self.rig, action)
+        middle, count = len(sheet) // 2, len(sheet)
+        way = np.interp(range(count), (0, middle, count - 1), (0.0, 0.5, 0.0))
+        sheet.values("ctl_hand_r", "location")[:] += way[:, None] * (1.0, 0.0, 0.0)
+        sheet.write("ctl_hand_r", "location")
+        before, after = reach.ease(self.rig, action)["r"]
+        self.assertGreater(before, 0.05)
+        self.assertEqual(after, 0.0)
+
+    def test_a_hand_within_reach_is_left_alone(self):
+        action = bpy.data.actions["ready"].copy()
+        before = read.move(self.rig, action)["frames"]
+        reach.ease(self.rig, action)
+        self.assertEqual(before, read.move(self.rig, action)["frames"])
+        shares = [reach.soft(share) for share in np.linspace(0.8, 1.5, 50)]
+        self.assertGreater(np.diff(shares).min(), 0.0)
+        self.assertLess(max(shares), 1.0)
 
 
 result = unittest.TextTestRunner(verbosity=1).run(unittest.defaultTestLoader.loadTestsFromTestCase(Moves))

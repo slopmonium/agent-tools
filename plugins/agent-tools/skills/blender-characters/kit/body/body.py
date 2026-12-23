@@ -113,7 +113,7 @@ class Body:
                 return about((0, standard.NECK, 0), (0, neck, 0), np.array((1, self.neck, 1)))
             case "head":
                 return about((0, standard.NECK + 0.055, 0), (0, neck + 0.055 * self.neck, 0), self.head)
-            case "pauldron":
+            case "pauldron" | "swing":
                 return about((shoulder, old_top, 0), (shoulder + out, top, 0), 1.0)
             case "arm":
                 return about((shoulder, old_top, 0), (shoulder + out, top, 0), np.array((1, self.upper_arm, 1)))

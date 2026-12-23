@@ -44,7 +44,7 @@ def _build(job):
     character = job.character
     bpy.ops.wm.read_factory_settings(use_empty=True)
     picture = character.face and gaze.draw(character.face, character.palette["skin"].color, job.face_size)
-    figure = model.build(job.name.capitalize(), character.pieces(), character.body, character.sheets, character.palette, picture)
+    figure = model.build(job.name.capitalize(), character.pieces(), character.body, character.build, character.sheets, character.palette, picture)
     joints = character.body.skeleton(character.sheets)
     if character.companion:
         joints |= character.companion.joints(joints)

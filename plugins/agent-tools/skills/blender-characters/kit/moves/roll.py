@@ -1,9 +1,10 @@
 """Keeps weapons from spinning, and fists from jumping around the handle.
 
 A blade with two equal edges looks the same after half a turn, so of two such poses the closer
-one is right. In a blow it turns until its edge leads, and otherwise no more than it must. A fist
-lies on the handle as the forearm wants, which can change at once when the arm passes along the
-weapon: it takes its time instead. All of this is measured as seen from outside."""
+one is right. In a blow it turns until its edge leads, and otherwise no more than it must. While it
+is planted on the ground it stays as it is. A fist lies on the handle as the forearm wants, which can
+change at once when the arm passes along the weapon: it takes its time instead. All of this is
+measured as seen from outside."""
 import bpy
 import numpy as np
 from mathutils import Matrix, Quaternion
@@ -17,7 +18,7 @@ FULL = 2 * np.pi ## after which a fist looks the same
 STEP = np.radians(4)
 SLOW, FAST = 0.10, 0.33 ## of the fastest the tip goes: from where on the edge of a blow counts, and counts fully
 AROUND = 7 ## frames before and after a blow
-EDGE, OTHERWISE, END = 50.0, 0.05, 1000.0 ## how much the edge counts in a blow, and the old angle outside of it and where moves meet
+EDGE, OTHERWISE, END = 50.0, 0.05, 1000.0 ## how much the edge counts in a blow, and the old angle outside of it, and where moves meet or it is planted
 WEAPON_SMOOTH, FIST_SMOOTH = 40.0, 14.0
 CONTROLS = ("ctl_hand_r", "ctl_hand_l", "ctl_grip_r", "ctl_grip_l")
 
@@ -107,7 +108,8 @@ def _edge(places, sheet, reach):
     for blow in sheet.blows:
         near[max(blow - sheet.first - AROUND, 0):blow - sheet.first + AROUND + 1] = 1
     weights = OTHERWISE + EDGE * share**2 * (3 - 2 * share) * near
-    leading[[0, -1]], weights[[0, -1]] = 0.0, END
+    still = [0, -1, *sheet.planted]
+    leading[still], weights[still] = 0.0, END
     return leading, weights
 
 

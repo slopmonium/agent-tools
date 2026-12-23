@@ -2,8 +2,9 @@
 and what is worn under them. Edges and hems are functions, so nothing has to be the same on both sides."""
 import numpy as np
 
-from kit.body.skin import FORE, PAULDRON, SLEEVE, SPINE, TORSO, hanging, smooth
+from kit.body.skin import FORE, PAULDRON, TORSO, hanging, smooth
 from kit.body.standard import HIP_HEIGHT, WAIST, Sheet
+from kit.parts import figure
 from kit.parts.cloth import pleats
 from kit.shapes.form import Form, Profile, around, ball, bump, curve, sweep
 from kit.shapes.patch import Pattern, lines, wrap
@@ -14,6 +15,13 @@ def _constant(value):
     return value if callable(value) else lambda at: np.full(np.shape(at), float(value))
 
 
+def falling_to(places):
+    """A hem through (degrees, height), in one smooth line around the body."""
+    degrees, heights = np.array(sorted(places), float).T
+    around_ = Profile([(at + turn, height) for turn in (-360, 0, 360) for at, height in zip(degrees, heights)])
+    return lambda at: around_(np.asarray(at, float) % 360)[0]
+
+
 def gown_sheet(bulk, length=1.0, title="skirt"):
     """Joints that swing a long skirt. [length] 1 ends at the calves. They are close enough together
     for a game to drape it over the legs."""
@@ -22,11 +30,12 @@ def gown_sheet(bulk, length=1.0, title="skirt"):
     return Sheet(title, "hips", [18.0 + 36.0 * column for column in range(10)], [(HIP_HEIGHT + 0.02 + (height - 0.02) * length, *rest) for height, *rest in rows], True)
 
 
-def gown(bulk, sheet, hem, start=0.0, end=360.0, stuff="cloth", inside="lining", border="trim", band=None, folds=11, out=0.0, flare=1.0, thick=0.006, seed=0.0):
+def gown(bulk, sheet, hem, start=0.0, end=360.0, stuff="cloth", inside="lining", border="trim", band=None, folds=11, out=0.0, flare=1.0, thick=0.006, seed=0.0, emblem=None, emblem_at=(0.5, 0.62), emblem_size=(0.07, 0.16), emblem_stuff="trim", columns=57):
     """A skirt from the waist down. [hem] gives a height below the hips for degrees around, [start]
     and [end] the degrees of its two edges for a share of the way down, 0 to 1. They may pass each
     other in front, like a robe that is wrapped around. [band] is a second, broader border of
-    another stuff above the first."""
+    another stuff above the first. An [emblem] lies where the share across and along say. More
+    [columns] make a jagged hem sharper."""
     b = bulk
     rows = Profile([(0.09, 0.106 * b + 0.010, 0.086 * b + 0.010), (0.0, 0.133 * b, 0.111 * b), (-0.14, 0.160 * b, 0.144 * b), (-0.34, 0.196 * b, 0.188 * b, 0.010),
                     (-0.56, 0.232 * b, 0.235 * b, 0.025), (-0.80, 0.272 * b, 0.282 * b, 0.050)])
@@ -52,7 +61,10 @@ def gown(bulk, sheet, hem, start=0.0, end=360.0, stuff="cloth", inside="lining",
             return border
         return band if band and 0.905 < along < 0.955 else stuff
     vs = lines(0, 1, 15, 0.905, 0.955, 0.972) if band else lines(0, 1, 15, 0.972)
-    return [Piece(wrap(Pattern(lines(0, 1, 57, 0.012, 0.988), vs, bordered), surface, thick, inside), "hips", hanging(sheet))]
+    pattern = Pattern(lines(0, 1, columns, 0.012, 0.988), vs, bordered)
+    for polygon in emblem or []:
+        pattern.mark([(emblem_at[0] + x * emblem_size[0], emblem_at[1] - y * emblem_size[1]) for x, y in polygon], emblem_stuff)
+    return [Piece(wrap(pattern, surface, thick, inside), "hips", hanging(sheet))]
 
 
 def mantle_sheet(bulk, title="mantle", reach=0.34):
@@ -132,18 +144,6 @@ def wide_sleeves(bulk, stuff="cloth", inside="lining", border="trim", top=-0.015
     return pair(Piece(form, "fore_r", FORE))
 
 
-def arms(bulk, stuff="skin"):
-    """Bare arms, or a tight sleeve. [stuff] may be a function of degrees and height below the shoulder."""
-    b = bulk
-    rows = Profile([(0.050, 0.010, 0.012), (0.040, 0.030 * b, 0.034 * b), (0.0, 0.046 * b, 0.050 * b), (-0.09, 0.045 * b, 0.049 * b), (-0.20, 0.039 * b, 0.043 * b),
-                    (-0.28, 0.036 * b, 0.039 * b), (-0.34, 0.038 * b, 0.042 * b), (-0.44, 0.030 * b, 0.033 * b), (-0.50, 0.024 * b, 0.028 * b)])
-
-    def surface(degrees, height):
-        width, depth = rows(height)
-        return around(degrees, width, depth, height)
-    return pair(Piece(wrap(Pattern(np.linspace(-180, 180, 15), np.linspace(-0.50, 0.050, 21), stuff), surface), "arm_r", SLEEVE))
-
-
 def bodice(outline, stuff="cloth", out=0.010, low=-0.07, top=0.44, back=None):
     """Follows the trunk closely. [stuff] may be a function of degrees and height above the waist,
     and [top] of degrees."""
@@ -160,9 +160,9 @@ def bodice(outline, stuff="cloth", out=0.010, low=-0.07, top=0.44, back=None):
     return surface, Pattern(lines(-180, 180, 41, -9, 9, -7, 7), np.linspace(0, 1, 18), made)
 
 
-def worn(surface, pattern, thick=0.0, inside="under", lift=None):
+def worn(bulk, surface, pattern, thick=0.0, inside="under", lift=None):
     """A bodice as a piece."""
-    return [Piece(wrap(pattern, surface, thick, inside, lift, back=thick > 0), "torso", SPINE)]
+    return [Piece(wrap(pattern, surface, thick, inside, lift, back=thick > 0), "torso", figure.on_trunk(bulk))]
 
 
 def collar(stuff="pale", border="trim", high=0.532):

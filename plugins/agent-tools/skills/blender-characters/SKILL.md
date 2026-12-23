@@ -21,6 +21,17 @@ $F look mira                                # prints the path of a picture: open
 
 Then check `tools/figures/settings.py`: folders, frame rate, where figures look (`+Z` for glTF, `-Z` for Godot nodes), joint names, how colours are exported. Ask the user about these only if the project does not answer them.
 
+## How characters are made
+
+**Every character is made this way**, new ones and those that are converted, main or minor:
+
+1. **A body first**: one contiguous mesh from neck to fingertips and ankles, made by `figure.body`. See "The body is one skin" in body.md.
+2. **Its proportions and build**: `Body` for where the joints are, `Build` for how much is on them. Offer the user about four builds as pictures, bare and dressed, before details are worked out.
+3. **Clothes on top**, which follow the skin's weights. What lies close is the body in another stuff.
+4. **Bend it** (`bends`), bare and dressed, before the first move is made.
+
+Never put a character together from separate limbs, not even for a quick draft: every later step would be done on shapes that have to go.
+
 ## Before modelling
 
 Settle with the user, as each of these is dear to change later: who the character is and what gives them away as a silhouette, reference pictures if there are any, proportions, what they hold, and which moves the game needs with their lengths and blows. Offer two or three directions as pictures rather than in words.
@@ -38,13 +49,14 @@ Settle with the user, as each of these is dear to change later: who the characte
 
 1. **Model.** Change `characters/<name>.py`, then `remodel` and `look`. It takes seconds and keeps all moves. With a reference, `compare` shows where shapes differ.
 2. **Moves.** `take` neutral moves, `borrow` from another character, or `pose` your own from key poses in `<name>_moves.py`. Then `sheet`, and look.
-3. **Clean**, in this order: `ready` first, because every move starts and ends there. Then for each move `roll`, `untangle`, `roll`, `settle`, and `touch` has to say `clear`.
+3. **Clean**, in this order: `ready` first, because every move starts and ends there. Then for each move `reach`, `roll`, `untangle`, `steady`, `roll`, `settle`, and `touch` has to say `clear`. Last, `still` names the joints that fidget and says whether a planted weapon is on the ground.
 4. **Show the user** a `film` of new moves and ask before going on. Stills hide what is wrong with timing.
 5. **Export**, and check in the game itself, from the game's own camera.
 
 ## Rules that were learned the hard way
 
 - **Look at every result, large and from several sides.** Clipping arms, a sword through the back and a cape on the wrong side all passed as "done" in code. `touch` finds what goes through what, pictures find what looks wrong. Use both.
+- **The body is one contiguous mesh** with good character topology: quads, loops around the joints, fingers grown from the palm. Never tubes and balls stuck into each other. `figure.body` makes it, `bends` shows whether it holds together, and body.md says why.
 - **Never `start` over a file that exists**, and never edit the `.glb`. Once somebody has sculpted on the model by hand, `remodel` would throw that away: from then on change the mesh in the `.blend`.
 - **A sword with two edges looks the same after half a turn.** Whatever blends or turns one must go the short way, in the tools and in the engine. It is why swords spin at the start and end of a move.
 - **Mirrored moves are not free.** Joints and weapon have sides. Pose the other side anew.

@@ -7,7 +7,7 @@
 - `pose <name> [moves]`: from key poses in `characters/<name>_moves.py`. The best way to a new attack.
 - By hand in Blender with the controls (`ctl_...`): hands and feet are places, elbows and knees point somewhere, the weapon belongs to the right hand, and `both` on `ctl_hand_l` puts the left hand on it too.
 
-A move is an action. A marker named `blow` says when a hit lands. The properties `loop` and `stride` say that it repeats and how much ground a round covers.
+A move is an action. A marker named `blow` says when a hit lands. The properties `loop` and `stride` say that it repeats and how much ground a round covers, `planted` in which frames the weapon rests on the ground.
 
 ## Key poses
 
@@ -21,15 +21,40 @@ A move is an action. A marker named `blow` says when a hit lands. The properties
 
 Hands without a weapon take the same care: `aim` is then the side of the thumb, and `curl` opens and closes the fist. A push ends with open, stretched fingers, a throw goes from a fist to an open hand in the three frames of the blow.
 
+A heavy weapon leads and the body follows. It strikes first, while the figure is still in the air or up on its toes, and stays where it struck: key the hand from the weapon's head backwards, so that only the shaft tips over, and give the move `planted=[(first, last)]`, or the cleaning lifts it off the ground to make room for an arm. In the end `still` says how far its lowest point is from the ground in those frames. The front foot lands 5 or 6 frames after the blow, the back foot 2 later, and the hips sink 3 or 4 more. If all of it arrives in one frame, the blow looks light. Give the fast way down a key in every frame, or the hands take a short cut across the face.
+
+Arms are stretched when the blow lands, about 98 percent of their length, and bend only when the body comes down after it. With two hands on a hammer that takes shoulders above the hands and a flat shaft: a steep one leaves both elbows bent. Turning the chest toward the side of the second hand lengthens that arm as well. Keep the front knee back until then, or it hides the arms from the side.
+
 Weight for something heavy: sink before lifting it, go up on the toes, fall with it instead of pushing it, sit back and strain to pull it free, and be thrown back a little when it comes. Take at least a second. The head looks at the target all the time.
 
-`pose` says when a hand or foot is asked to go beyond its reach. Move the hips or the chest toward it instead of stretching.
+`pose` says when a hand or foot is asked to go beyond its reach, the second hand on a weapon included. Take that seriously: a limb out of reach goes completely straight, its hand leaves the handle, and the elbow snaps when it bends again. Move the hips or the chest toward it, or the weapon closer.
 
 Moves of a combo flow into each other: the next one begins in the pose that the one before has when it may be cut short, for every part, or something jumps.
 
 Between two opposite aims of a weapon put a key that says which way around it goes, or it passes through the body.
 
 The great move of a character, with a camera and effects of its own, has its own guide: bursts.md.
+
+## Elbows and knees that stay calm
+
+Hands, feet, elbows and knees all have IK targets already. A joint that fidgets does not need more of them. It has one of these causes:
+
+| What you see | Cause | What to do |
+|---|---|---|
+| the elbow flips from side to side | its target jumps, or was meant for a hand that is somewhere else, such as the left one on the weapon | `steady`, and few keys for `elbow_r` and `elbow_l` that change slowly |
+| it trembles after cleaning | `untangle` moves it frame by frame | `steady` after `untangle`, every time |
+| it snaps straight or out of it | the hand is asked to go further than the arm can. The last centimetre of the way opens the elbow by about 20 degrees | `reach`, or better, bring the hips, the chest or the weapon closer |
+| the hand leaves the handle | the same, for the second hand on a weapon | the same |
+| a knee snaps straight or out of it | the foot is asked to go further than the leg can. No command mends it | lower the hips, or bring the foot closer |
+| the arm stops dead twice in a walk | keys only where it turns around | `pendulum(...)` |
+
+Avoid it from the start:
+
+1. Take every warning of `pose` about reach seriously, even 2 cm.
+2. An arm looks straight at 170 degrees. Never key it straighter, not even for a thrust.
+3. Point elbows down and out, away from the line from shoulder to hand. Where the target lies on that line, the elbow has no side to choose.
+4. When a hand lets go of the weapon or takes it, give it 8 to 12 frames.
+5. Run `still` when a move is done. It names the elbows and knees that jolt although their hand or foot hardly moves, and the frames. Then look at those in a film at half speed. If it says that an elbow goes all the way around the arm, `steady` does not help, it only spreads the turn over more frames: put the elbow of the frames after it where the short way leads. A still picture does not show any of this. `reach` prints how far hands were asked to go beyond their reach, and `steady` the worst jolt of an elbow, whatever its hand does: in a slow part more than 20 mm is seen, in a blow 100 mm is normal.
 
 ## Changing a part of a move
 
@@ -41,7 +66,21 @@ The great move of a character, with a camera and effects of its own, has its own
 
 `pose` says when a leg is too short. Then make `reach` or `stride` smaller, or the hips are pulled into a crouch and a run looks like a row of lunges.
 
+A free arm swings like a pendulum, with `pendulum(...)` from `moves/pendulum.py`. With keys only where it turns around it stops dead there, twice in a round, and the whole walk seems to stutter.
+
 An arm that swings: shoulders lead, the hand comes 1 or 2 frames after the opposite foot, what it holds 3 to 5 after. The hand hangs almost at the arm's full length. If it stays at one height or the elbow is as high as the shoulder, the arm looks nailed to the body.
+
+## Spins and somersaults
+
+Two keys on a circle are joined the short way, through the body, and a full turn looks to the figure like none at all. `kit.moves.turning` turns a few keys into one for each frame:
+
+- `circling(keys)` takes a hand, a foot or a direction around the figure: frame, degrees to the left, how far out, how high.
+- `tumbling(parts, hips, pitch, standing)` takes parts keyed as if the body stayed upright and turns them about the hips. Key the pose of a high jump first, then turn it.
+- `turned_on(degrees, over, around)` is the ready pose after full turns. End the move with it, or it unwinds at the end.
+
+A spin needs steps: a foot that turns more than about 90 degrees on the spot has to be lifted. A move that ends turned hands its last pose on to the next one, so begin the next blow of a combo from the same constants.
+
+Cloth is what goes wrong first in a somersault. A skirt that is held up only right on top of the thigh slips off beside it when the figure lands, and then hangs through the leg. In the game measure how much of the cloth is inside the legs, for each move, and compare settings with that before filming.
 
 ## Loops
 
@@ -60,11 +99,16 @@ Always in this order, `ready` before all others.
 | Command | What it does |
 |---|---|
 | `touch` | lists which parts go through each other, in which frames. A handful of faces in one frame of a fast blow is nothing. Skirts and capes are not counted |
+| `still` | lists the elbows and knees that jolt although their hand or foot hardly moves, in which frames, elbows that go all the way around the arm, and how far a planted weapon is off the ground at worst. It changes nothing |
+| `reach` | hands slow down before the arm is straight and stay within its length. A left hand on the weapon brings the weapon closer. The first and last frames stay, so that moves still join: if one begins out of reach, change the pose before it |
 | `roll` | the weapon and fists roll the short way, and in a blow the edge leads |
 | `untangle` | moves arms and weapon apart with the smallest change that works. A few minutes for each move. It saves after every move |
+| `steady` | elbows swing evenly around the line from shoulder to hand. After `untangle`, which finds them frame by frame. It says how much the worst jolt changed. Where a fast blow got worse, leave it out |
 | `settle` | the end becomes exactly the ready pose. Moves that end elsewhere are left alone unless they are named |
 
-`untangle` may turn the weapon again, so run `roll` once more, then `touch`. If it cannot solve something, the pose is wrong: change the keys, usually by moving the hands 5 to 10 cm away from the body or turning the chest.
+`untangle` may turn the weapon again, so run `steady` and `roll` after it, then `touch` and `still`. If it cannot solve something, the pose is wrong: change the keys, usually by moving the hands 5 to 10 cm away from the body or turning the chest.
+
+While a weapon is planted, `reach`, `roll` and `untangle` leave it where it is. If an arm is too short for that, move the hips or the chest.
 
 If parts touch in `ready` already, change that pose or the part (a shorter pommel, a narrower cuff). Everything else inherits it.
 
@@ -73,3 +117,5 @@ Several files can be worked on at the same time, one Blender each. Use one proce
 ## Showing them
 
 `sheet` for yourself, `film` for the user, with `--pace 0.5` for blows. Name the moves in the message and ask for approval before the next step. If something is off, ask at which moment.
+
+Before looking for a stutter in the move, look for one in the film: compare how far the ground goes from frame to frame. A camera in a game that interpolates physics must not be interpolated itself (in Godot `physics_interpolation_mode` off), or every few frames it stands still when the film's rate is not that of physics.

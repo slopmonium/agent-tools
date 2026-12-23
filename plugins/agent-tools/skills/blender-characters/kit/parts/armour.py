@@ -1,10 +1,11 @@
 """Plate armour from the neck to the wrists."""
 import numpy as np
 
+from kit.parts import limbs
 from kit.shapes.form import Form, Profile, around, ball, bump, curve, sweep
 from kit.shapes.patch import Pattern, lines, wrap
 from kit.shapes.piece import Piece, pair
-from kit.body.skin import FORE, ROLL, PAULDRON, SLEEVE, SPINE, TORSO
+from kit.body.skin import FORE, ROLL, PAULDRON, SPINE, TORSO
 
 BAND = 0.010
 
@@ -134,17 +135,12 @@ def pauldrons(size=0.88, crest=False):
 def sleeves(bulk, stuff="cloth", shoulder=1.0):
     """Cloth that gathers at the elbow, where plates leave it uncovered. A smaller [shoulder] stays
     under a mantle, which would let a raised arm through."""
-    rows = Profile([(0.050, 0.015, 0.018), (0.040, 0.036 * bulk, 0.040 * bulk), (-0.01, 0.054 * bulk, 0.058 * bulk), (-0.10, 0.055 * bulk, 0.058 * bulk), (-0.20, 0.047 * bulk, 0.050 * bulk),
-                    (-0.28, 0.044 * bulk, 0.047 * bulk), (-0.36, 0.042 * bulk, 0.044 * bulk), (-0.47, 0.034 * bulk, 0.036 * bulk)])
-
-    def surface(degrees, height):
-        slim = np.interp(height, [-0.17, -0.09], [1.0, shoulder])
-        width, depth = (row * slim for row in rows(height))
+    def ease(degrees, place):
         lean = np.radians(degrees)
-        folds = 0.0032 * np.sin(height * 175 + np.sin(lean) * 2.2 + np.cos(lean * 2)) * np.interp(height, [-0.45, -0.30, -0.12, -0.05], [0.2, 1, 0.8, 0])
-        return around(degrees, width + folds, depth + folds, height)
-    form = wrap(Pattern(np.linspace(-180, 180, 13), np.linspace(-0.47, 0.050, 20), stuff), surface)
-    return pair(Piece(form, "arm_r", SLEEVE))
+        folds = 0.0032 * np.sin(place * 175 + np.sin(lean) * 2.2 + np.cos(lean * 2)) * np.interp(place, [-0.45, -0.30, -0.12, -0.05], [0.2, 1, 0.8, 0])
+        loose = np.interp(place, [-0.335, -0.305], [0.0, 1.0]) # below the elbow a bracer lies close over it
+        return -0.004 + (0.011 + folds) * loose - (1 - shoulder) * 0.050 * np.interp(place, [-0.17, -0.09], [0.0, 1.0])
+    return pair(limbs.sleeve(bulk, ease, 0.085, -0.475, stuff, thick=0.0))
 
 
 def elbows(bulk):

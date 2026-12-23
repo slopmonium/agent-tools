@@ -2,6 +2,7 @@
 from dataclasses import dataclass, field
 
 from kit.body.body import Body
+from kit.body.build import Build
 
 
 @dataclass(frozen=True)
@@ -10,14 +11,18 @@ class Character:
     ## A function that gives all Pieces. It is called inside Blender's Python, but needs no Blender.
     pieces: object
     body: Body = Body()
+    ## How strong or slight, at the same skeleton.
+    build: Build = Build()
     ## Cloth and hair that swing, see parts.cloth.
     sheets: list = field(default_factory=list)
     ## None for empty hands.
     weapon: object = None
     ## A book or the like on the left palm, which can leave it. See body/companion.py.
     companion: object = None
-    ## Whether hands are modelled open, by hands.open_hands. Otherwise they are fists around a handle.
-    open_hands: bool = False
+    ## Whether hands are modelled open, by figure.body, or which of them is: "l" or "r". Others are
+    ## fists around a handle, which have a hole when there is none. A hand that is ever empty is better
+    ## modelled open.
+    open_hands: object = False
     ## None if the game draws the face, or there is none.
     face: object = None
     ## A face.look.FaceLook if the face is modelled, with expressions. pieces() then leaves out head.head().

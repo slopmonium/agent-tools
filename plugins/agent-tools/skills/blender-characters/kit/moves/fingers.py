@@ -11,9 +11,9 @@ OPENED = {"fingers": 48, "tips": 62, "thumb": -28}
 CLOSED = {"fingers": -62, "tips": -88, "thumb": 34}
 
 
-def bends(rig, curl):
-    """Degrees for each joint of the right hand. The left one's are the other way round."""
-    if record.open_hands(rig):
+def bends(rig, curl, side):
+    """Degrees for each joint as if it were the right hand. The left one's are the other way round."""
+    if record.open_hands(rig, side):
         return {joint: degrees * curl for joint, degrees in CLOSED.items()}
     return {joint: degrees * (1 - curl) for joint, degrees in OPENED.items()}
 
@@ -26,4 +26,4 @@ def curl(rig, sign, side):
     if turn.w < 0:
         turn.negate()
     degrees = np.degrees(2 * np.arctan2(Vector(turn[1:]).dot(axis), turn.w)) * sign
-    return float(degrees / CLOSED["fingers"] if record.open_hands(rig) else 1 - degrees / OPENED["fingers"])
+    return float(degrees / CLOSED["fingers"] if record.open_hands(rig, side) else 1 - degrees / OPENED["fingers"])

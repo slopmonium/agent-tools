@@ -85,6 +85,7 @@ def skeleton(bulk, sheets):
         joints |= {
             f"shoulder_{name}": Joint("torso", (0.035 * side, 1.385, 0.01), tuple(arm)),
             f"pauldron_{name}": Joint(f"shoulder_{name}", tuple(arm), tuple(arm + (0, -0.10, 0))),
+            f"swing_{name}": Joint(f"shoulder_{name}", tuple(arm), tuple(arm + (0, -0.08, 0))),
             f"arm_{name}": Joint(f"shoulder_{name}", tuple(arm), tuple(elbow)),
             f"fore_{name}": Joint(f"arm_{name}", tuple(elbow), tuple(wrist)),
             f"roll_{name}": Joint(f"fore_{name}", tuple(elbow + (wrist - elbow) * 0.18), tuple(wrist)),

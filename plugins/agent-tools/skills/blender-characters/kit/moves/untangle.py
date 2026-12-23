@@ -3,7 +3,8 @@
 It looks for the smallest and smoothest change of the controls after which the real surfaces are
 clear, so that a move keeps its look. Where small steps lead nowhere, because a blade has to go
 around something, it tries detours. Cloth and hair do not count, they swing by themselves in
-a game. Check the result with touch.py."""
+a game. A weapon that is planted on the ground stays there, and only the arms make way. Check the
+result with touch.py."""
 import numpy as np
 from mathutils import Quaternion, Vector
 
@@ -15,9 +16,11 @@ KNOBS = [("ctl_hand_r", "move", (0, 1, 2), 0.02), ("ctl_hand_r", "turn", (0, 1, 
          ("ctl_hand_l", "move", (0, 1, 2), 0.02), ("ctl_elbow_r", "move", (0, 1, 2), 0.06), ("ctl_elbow_l", "move", (0, 1, 2), 0.06),
          ("ctl_grip_r", "turn", (0, 1, 2), np.radians(8)), ("ctl_grip_l", "turn", (0, 1, 2), np.radians(8))]
 COUNT = sum(len(axes) for _bone, _kind, axes, _step in KNOBS)
+OF_WEAPON = np.array([bone == "ctl_hand_r" for bone, _kind, axes, _step in KNOBS for _axis in axes])
 MARGIN = 0.009 ## how far apart parts should be, in metres
 NEAR = 0.025 ## points this close are watched while the controls are tried
 DEEP, STAY, STAY_IN_BLOW, EVEN, STEADY = (1.0e5, 1.5e6), 0.4, 4.0, 6.0, 0.6 ## contacts count more at the end
+NEVER = 1e9 ## for what must not change
 ROUNDS, TRY, CLEAR = 14, 0.25, 0.0015
 DETOURS, WIDTH, FAR, TRIES = 3, 5.0, 4.0, 90 ## rounds of them, their length in frames, their size in steps, and how many to try
 
@@ -87,12 +90,13 @@ class Untangler:
         """Tries larger changes around the worst frame and keeps the best."""
         worst = int(np.argmax([self._depth(each) for each in watched]))
         rows = np.arange(len(watched))
-        bump = np.exp(-(((rows - worst) / WIDTH) ** 2) / 2) * (np.abs(rows - worst) < 3 * WIDTH) * (self.firm < 1e5)
+        bump = np.exp(-(((rows - worst) / WIDTH) ** 2) / 2) * (np.abs(rows - worst) < 3 * WIDTH)
+        may = bump[:, None] * (self.firm < NEVER)
         near = rows[(bump > 0.25)]
         chance = np.random.default_rng(worst)
         best = None
         for _try in range(TRIES):
-            changes = self.changes + bump[:, None] * chance.normal(size=COUNT) * FAR * chance.uniform(0.3, 1.3)
+            changes = self.changes + may * chance.normal(size=COUNT) * FAR * chance.uniform(0.3, 1.3)
             tried = {row: self._contacts(row, changes[row]) for row in near}
             cost = self._cost(tried.values(), changes, deep)
             if best is None or cost < best[0]:
@@ -109,18 +113,20 @@ class Untangler:
         return "Changed at most: " + ", ".join(most)
 
     def _firm(self, depths):
-        """How much each frame wants to stay as it is. Clear ends are where other moves go on."""
-        firm = np.full(len(depths), STAY)
+        """How much each knob wants to stay as it is, for each frame. Clear ends are where other moves go on."""
+        firm = np.full((len(depths), COUNT), STAY)
         for blow in self.sheet.blows:
             firm[blow - self.sheet.first - 1:blow - self.sheet.first + 2] = STAY_IN_BLOW
         if not self.sheet.loops:
             for end in (0, -1):
                 if depths[end] < 0.002:
-                    firm[end] = 1e6
+                    firm[end] = NEVER
+        for row in self.sheet.planted:
+            firm[row, OF_WEAPON] = NEVER
         return firm
 
     def _cost(self, watched, changes, deep):
-        return deep * sum((each[1] ** 2).sum() for each in watched) + (self.firm[:, None] * changes**2).sum() + sum(weight * (matrix @ changes).ravel() @ (matrix @ changes).ravel() for matrix, weight in self._evenness())
+        return deep * sum((each[1] ** 2).sum() for each in watched) + (self.firm * changes**2).sum() + sum(weight * (matrix @ changes).ravel() @ (matrix @ changes).ravel() for matrix, weight in self._evenness())
 
     def _evenness(self):
         count = len(self.sheet)
@@ -133,8 +139,8 @@ class Untangler:
     def _step(self, watched, busy, deep, damping):
         count = len(self.sheet)
         matrix = sum(weight * np.kron(each.T @ each, np.eye(COUNT)) for each, weight in self._evenness())
-        matrix = matrix + np.kron(np.diag(self.firm + damping * 0.05), np.eye(COUNT))
-        wanted = -np.kron(np.diag(self.firm), np.eye(COUNT)) @ self.changes.ravel()
+        matrix = matrix + np.diag(self.firm.ravel() + damping * 0.05)
+        wanted = -(self.firm * self.changes).ravel()
         for each, weight in self._evenness():
             wanted -= weight * (each.T @ each @ self.changes).ravel()
         for row in busy:

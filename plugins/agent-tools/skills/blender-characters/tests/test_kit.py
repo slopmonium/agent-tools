@@ -22,6 +22,7 @@ except ImportError:
 
 from kit.body import standard
 from kit.body.body import ANKLE, Body, fitted
+from kit.body.build import Build
 from kit.commands import table
 from kit.output import glb, joints
 from kit.parts import gaze
@@ -66,6 +67,35 @@ class Proportions(unittest.TestCase):
 
     def test_ankles_are_where_the_shin_ends(self):
         self.assertAlmostEqual(standard.origins(1.0)["foot_r"][1], ANKLE)
+
+
+class Builds(unittest.TestCase):
+    STRONG = Build(neck=1.2, chest=1.1, waist=1.1, hips=1.1, arms=1.3, forearms=1.3, thighs=1.2, calves=1.2)
+
+    def filled(self, points, joint, build=STRONG, hung=()):
+        points = np.array(points, float)
+        return build.fill(points, {joint: np.ones(len(points))}, 1.0, hung) - points
+
+    def test_the_standard_build_changes_nothing(self):
+        self.assertFalse(self.filled([[0.12, 1.1, 0.02]], "torso", Build()).any())
+
+    def test_joints_stay_where_they_are(self):
+        at = standard.origins(1.0)
+        for part, joint in (("arm_r", "arm_r"), ("fore_l", "fore_l"), ("shin_r", "leg_r")):
+            np.testing.assert_allclose(self.filled([at[part]], joint), 0, atol=1e-9)
+
+    def test_both_sides_are_alike(self):
+        for joint, place in (("arm", (0.20, 1.30, 0.02)), ("shin", (0.13, 0.35, 0.03)), ("shoulder", (0.09, 1.25, -0.06))):
+            right, left = self.filled([place], f"{joint}_r"), self.filled([(-place[0], *place[1:])], f"{joint}_l")
+            np.testing.assert_allclose(right * (-1, 1, 1), left, atol=1e-9)
+
+    def test_limbs_grow_outward_and_hands_stay(self):
+        self.assertGreater(self.filled([[0.21, 1.28, 0.0]], "arm_r")[0][0], 0.01)
+        self.assertFalse(self.filled([[0.17, 0.80, 0.0]], "hand_r").any())
+
+    def test_cloth_keeps_its_distance_from_the_hips(self):
+        near, far = self.filled([[0.14, 0.93, 0.0]], "hips")[0], self.filled([[0.24, 0.40, 0.0]], "skirt_0_1", hung={"skirt": "hips"})[0]
+        np.testing.assert_allclose(near, far, atol=2e-3)
 
 
 class Pictures(unittest.TestCase):
