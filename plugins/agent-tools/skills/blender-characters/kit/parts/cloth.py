@@ -55,8 +55,8 @@ def _mark(pattern, emblem, middle, size):
     return pattern
 
 
-def cape(bulk, sheet, emblem=None, length=1.0):
-    """With a border, a rolled collar and a clasp on each side."""
+def cape(bulk, sheet, emblem=None, length=1.0, stuff="accent", band="cloth", inside="lining", collar="accent"):
+    """With a border, a [band] of another stuff above it, a rolled collar and a clasp on each side."""
     b = bulk
     rows = Profile([(0.455, 0.090 * b, 0.074 * b, 0.010), (0.42, 0.150 * b, 0.104 * b, 0.012), (0.32, 0.178 * b, 0.130 * b, 0.014), (0.12, 0.196 * b, 0.148 * b, 0.022),
                     (-0.12, 0.222 * b, 0.190 * b, 0.034), (-0.36, 0.250 * b, 0.222 * b, 0.048), (-0.62, 0.272 * b, 0.242 * b, 0.060)])
@@ -70,20 +70,20 @@ def cape(bulk, sheet, emblem=None, length=1.0):
         lower = height - 0.045 * hang**3 * np.cos(np.radians(degrees - 180)) ** 2 + 0.03 * hang**3
         return around(degrees, width * fold, depth * fold, lower, back)
 
-    def stuff(degrees, height):
+    def made(degrees, height):
         side = min(degrees - 98, 262 - degrees)
         if height < hem + 0.030 or side < 4:
             return "trim"
-        return "cloth" if hem + 0.040 < height < hem + 0.085 else "accent"
+        return band if hem + 0.040 < height < hem + 0.085 else stuff
     us = lines(98, 262, 34, 102, 258)
     vs = lines(hem, top, 13, hem + 0.030, hem + 0.040, hem + 0.085)
-    pattern = _mark(Pattern(us, vs, stuff), emblem, (180, -0.035), (25, 0.105))
-    form = wrap(pattern, surface, 0.007, "lining")
+    pattern = _mark(Pattern(us, vs, made), emblem, (180, -0.035), (25, 0.105))
+    form = wrap(pattern, surface, 0.007, inside)
     # A rolled collar from one clasp around the neck to the other.
     roll = Form()
     path = curve([(0.112 * b, 0.418, -0.050), (0.140 * b, 0.436, 0.000), (0.108 * b, 0.468, 0.062), (0.0, 0.486, 0.090), (-0.108 * b, 0.468, 0.062), (-0.140 * b, 0.436, 0.000), (-0.112 * b, 0.418, -0.050)], 19)
     widths = np.interp(np.linspace(0, 1, 19), [0, 0.12, 0.5, 0.88, 1], [0.012, 0.019, 0.025, 0.019, 0.012]) * (1 + 0.10 * np.sin(np.arange(19) * 2.1))
-    roll.merge(sweep(path, widths, "accent", lambda p: (p[0], 0.05, p[2]), 0.85, shade=0.94))
+    roll.merge(sweep(path, widths, collar, lambda p: (p[0], 0.05, p[2]), 0.85, shade=0.94))
     clasps = Form()
     for side in (-1, 1):
         at = np.array([0.112 * b * side, 0.416, -0.056])
