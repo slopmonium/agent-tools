@@ -48,6 +48,7 @@ Settle with the user, as each of these is dear to change later: who the characte
 - **A sword with two edges looks the same after half a turn.** Whatever blends or turns one must go the short way, in the tools and in the engine. It is why swords spin at the start and end of a move.
 - **Mirrored moves are not free.** Joints and weapon have sides. Pose the other side anew.
 - **Do not animate cloth and hair.** They get joints here and swing by themselves in the engine.
+- **Moves carried over from an old figure keep its stiffness.** They are a good way to get everything running, then every move wants key poses of its own. Ask the user which ones.
 - **Skin takes no shadow map** of its own body, and the face is lit with bent normals. Nothing else does as much for the anime look.
 - **Change one thing at a time** and keep the old picture, so that the user can compare before and after.
 

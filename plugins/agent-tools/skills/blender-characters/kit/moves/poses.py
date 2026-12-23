@@ -48,6 +48,8 @@ class Keyed:
     loop: bool = False
     ## The frames curves get their first keys at. By default those of the hips.
     main: list = None
+    ## Metres that one round of a walk or run covers.
+    stride: float = None
 
 
 @dataclass
@@ -88,14 +90,14 @@ def drawn(keyed, ready, body):
     joints = _Joints(body)
     rest = joints.described(ready)
     _check(keyed.keys, rest)
-    at = {name: _track([(key[0], _value(key[1], rest[name]), *key[2:]) for key in keyed.keys.get(name, [(0, REST)])], keyed.last) for name in rest}
+    at = {name: _track([(key[0], _value(key[1], rest[name]), *key[2:]) for key in keyed.keys.get(name, [(0, REST)])], keyed.last, keyed.loop) for name in rest}
     frames, beyond = [], {}
     for number in range(keyed.last + 1):
         frame, far = joints.posed({name: values[number] for name, values in at.items()}, ready)
         frames.append(frame)
         _note(beyond, far, number)
     keys = keyed.main or sorted({key[0] for key in keyed.keys.get("hips", [(0,)])} | {0, keyed.last, *keyed.blows})
-    return {"frames": frames, "keys": keys, "blows": keyed.blows, "loop": keyed.loop}, beyond
+    return {"frames": frames, "keys": keys, "blows": keyed.blows, "loop": keyed.loop} | ({"stride": keyed.stride} if keyed.stride else {}), beyond
 
 
 def _check(keys, known):
