@@ -33,8 +33,10 @@ def companion(rig):
     return known and Companion(**known)
 
 
-def open_hands(rig):
-    return json.loads(rig[KEY]).get("open_hands", False)
+def open_hands(rig, side):
+    """Whether the hand on this side is modelled open."""
+    known = json.loads(rig[KEY]).get("open_hands", False)
+    return known if isinstance(known, bool) else side in known
 
 
 def rig():

@@ -119,8 +119,8 @@ def _channels(rig, body, weapon, frames, clearing):
                 pose.put("ctl_hand_r", held)
             fist = reader[side].hold(shoulder, elbow, grip.translation, -grip.to_3x3().col[2])
             pose.turn(f"ctl_grip_{side}", _about(fist, at[f"grip_{side}"], Vector()))
-            _raise_shoulder(pose, side, sign, chest.inverted() @ (grip.translation - shoulder))
-            for joint, degrees in fingers.bends(rig, frame[f"curl_{side}"]).items():
+            _raise_shoulder(pose, side, sign, chest.inverted() @ (grip.translation - shoulder), chest.inverted() @ (elbow - shoulder).normalized())
+            for joint, degrees in fingers.bends(rig, frame[f"curl_{side}"], side).items():
                 pose.bend(f"{joint}_{side}", (0, 0, 1), degrees * sign)
         if companion:
             _carry_companion(pose, companion, place, frame, at["grip_l"])
@@ -269,8 +269,8 @@ def _bend_toes(pose, side, foot, ball):
     pose.bend(f"toes_{side}", (1, 0, 0), max(-pitch, 0) * 0.8 * (1 - _smooth(0.03, 0.12, height)))
 
 
-def _raise_shoulder(pose, side, sign, reach):
-    """The shoulder goes along with an arm that reaches up or forward."""
-    up, forward = 24 * _smooth(-0.15, 0.55, reach.y), 16 * _smooth(0.15, 0.6, -reach.z) - 10 * _smooth(0.1, 0.5, reach.z)
+def _raise_shoulder(pose, side, sign, reach, upper):
+    """The shoulder goes along with an arm that reaches up or forward, and with a raised elbow."""
+    up, forward = max(24 * _smooth(-0.15, 0.55, reach.y), 26 * _smooth(-0.95, 0.35, upper.y)), 16 * _smooth(0.15, 0.6, -reach.z) - 10 * _smooth(0.1, 0.5, reach.z)
     turn = Quaternion((0, 0, 1), np.radians(up * sign)) @ Quaternion((0, 1, 0), np.radians(forward * sign))
     pose.bend(f"shoulder_{side}", turn.axis, np.degrees(turn.angle))

@@ -21,6 +21,8 @@ class Piece:
     ## A rule that gives rounder directions for points, which the piece's own lean toward. Many
     ## small parts then catch the light as one shape.
     rounded: Callable = None
+    ## It is more than one limb, which are told apart by what moves each point.
+    whole: bool = False
 
     def mirrored(self):
         def other(name):

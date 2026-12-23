@@ -5,7 +5,7 @@ from kit.shapes.form import Form, Profile, around, bump, sweep, unit
 from kit.body.standard import CHIN, HEAD_SIZE
 from kit.shapes.patch import Pattern, lines, wrap
 from kit.shapes.piece import Piece
-from kit.body.skin import HEAD, NECK
+from kit.body.skin import HEAD
 
 SKULL = Profile([
     (0.0, 0.013, 0.012, -0.063), (0.008, 0.029, 0.027, -0.052), (0.03, 0.052, 0.058, -0.026), (0.06, 0.071, 0.080, -0.008),
@@ -59,13 +59,3 @@ def _ears():
         form.merge(sweep([(x * side, y, z) for x, y, z in rim], [0.004, 0.006, 0.0065, 0.007, 0.006, 0.004], "skin", (side, 0, -0.4)))
         form.merge(sweep([(0.080 * side, 0.068, 0.004), (0.086 * side, 0.09, 0.012), (0.086 * side, 0.115, 0.008)], [0.008, 0.015, 0.009], "skin", (side, 0, -0.5), 0.35, shade=0.88))
     return form
-
-
-def neck():
-    """Reaches up into the head."""
-    rows = Profile([(0.42, 0.050, 0.048, 0.004), (0.45, 0.039, 0.041, 0.002), (0.49, 0.034, 0.037, 0.0), (0.55, 0.035, 0.040, -0.004)])
-
-    def surface(degrees, height):
-        width, depth, back = rows(height)
-        return around(degrees, width, depth, height, back)
-    return [Piece(wrap(Pattern(np.linspace(-180, 180, 15), np.linspace(0.42, 0.55, 8), "skin"), surface), "torso", NECK)]

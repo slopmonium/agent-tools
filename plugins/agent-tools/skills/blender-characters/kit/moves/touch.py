@@ -6,7 +6,7 @@ from mathutils.bvhtree import BVHTree
 
 from kit.rig import anatomy
 
-PARTS = {"fingers": "hand", "tips": "hand", "thumb": "hand", "fore": "forearm", "roll": "forearm", "arm": "upper arm", "shoulder": "pauldron", "leg": "thigh", "foot": "shin", "toes": "shin", "item": "weapon", "neck": "head", "torso": "trunk", "waist": "trunk", "hips": "trunk"}
+PARTS = {"fingers": "hand", "tips": "hand", "thumb": "hand", "fore": "forearm", "roll": "forearm", "arm": "upper arm", "swing": "upper arm", "shoulder": "pauldron", "leg": "thigh", "foot": "shin", "toes": "shin", "item": "weapon", "neck": "head", "torso": "trunk", "waist": "trunk", "hips": "trunk"}
 
 
 def look(rig, model, action):

@@ -3,7 +3,7 @@ from kit.body.body import Body
 from kit.body.skin import HEAD
 from kit.body.weapon import Weapon
 from kit.character import Character
-from kit.parts import armour, cloth, hair, hands, head, legs, weapons
+from kit.parts import armour, cloth, figure, hair, hands, head, legs, weapons
 from kit.parts.gaze import GAZES, Face
 from kit.shapes.paint import palette, rgb
 from kit.shapes.piece import Piece
@@ -39,12 +39,23 @@ def _hair():
     return [Piece(head.placed(form), "head", HEAD, rounded=lambda points: hair.as_one(head.unplaced(points)))]
 
 
+def _worn(place):
+    """What the body is dressed in, or None where nobody sees it."""
+    if place.part == "leg":
+        return "under" if place.along > -0.66 else None
+    if place.part == "trunk":
+        return "under" if place.along < 0 else None
+    if place.part == "arm":
+        return "leather" if place.along < -0.42 else None
+    return "leather" if place.part == "hand" else "skin"
+
+
 def pieces():
     b, outline = BODY.bulk, standard.trunk(BODY.bulk)
     return [
-        *head.head(), *head.neck(), *_hair(), *hands.hands(b, "leather"), *hands.cuffs(b),
+        *head.head(), *_hair(), *figure.body(b, _worn, ease=legs.creased()), *hands.cuffs(b),
         *cloth.jacket(outline), *armour.sleeves(b), *cloth.scarf(), *cloth.skirt(b, TAILS, 0.62, opening=24),
-        *cloth.belt(b), *legs.trousers(b), *legs.boots(b), *weapons.sword(),
+        *cloth.belt(b), *legs.boots(b), *weapons.sword(),
     ]
 
 

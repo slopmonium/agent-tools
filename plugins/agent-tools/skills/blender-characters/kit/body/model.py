@@ -15,7 +15,7 @@ FACE = "face"
 NO_FACE = (-1.0, 2.0)
 SHADE = "shade"
 SECOND = "second"
-LIMBS = {"arm": ("arm", "fore", "roll", "hand", "fingers", "tips", "thumb", "pauldron", "shoulder"), "leg": ("leg", "shin", "foot", "toes")}
+LIMBS = {"arm": ("arm", "fore", "roll", "hand", "fingers", "tips", "thumb", "pauldron", "swing", "shoulder"), "leg": ("leg", "shin", "foot", "toes")}
 
 
 def build(title, pieces, body, sheets, palette, picture=None):
@@ -34,7 +34,7 @@ def build(title, pieces, body, sheets, palette, picture=None):
         stuff += _with_face(form) if piece.face and picture is not None else form.stuff
         shade.append(form.shade)
         second.append(form.second)
-        carried.append(np.full(len(form.points), _carrier(weights)))
+        carried.append(_carriers(weights) if piece.whole else np.full(len(form.points), _carrier(weights)))
         normals.append(leaning(form, corner_normals(shaped, piece.finish, piece.normals), piece.rounded))
         face_points.append(form.points if piece.face else np.full((len(form.points), 3), np.nan))
         for joint, share in weights.items():
@@ -91,6 +91,13 @@ def _carrier(weights):
     return f"{limb}_{rest}" if limb else "trunk"
 
 
+def _carriers(weights):
+    """The same for each point of a body."""
+    joints = list(weights)
+    names = np.array([_carrier({joint: np.ones(1)}) for joint in joints])
+    return names[np.stack([weights[joint] for joint in joints]).argmax(0)]
+
+
 def _open(points, normals, faces, carried):
     """Only what moves together darkens each other. An arm that hangs beside the hip while the
     figure is modelled would leave its shadow there for good."""
@@ -99,7 +106,7 @@ def _open(points, normals, faces, carried):
         own = np.flatnonzero(carried == carrier)
         number = np.full(len(points), -1)
         number[own] = np.arange(len(own))
-        near = [tuple(int(number[i]) for i in face) for face in faces if number[face[0]] >= 0]
+        near = [tuple(int(number[i]) for i in face) for face in faces if (number[list(face)] >= 0).all()]
         result[own] = creases(points[own], normals[own], near)
     return result
 

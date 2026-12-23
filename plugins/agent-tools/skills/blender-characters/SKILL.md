@@ -45,6 +45,7 @@ Settle with the user, as each of these is dear to change later: who the characte
 ## Rules that were learned the hard way
 
 - **Look at every result, large and from several sides.** Clipping arms, a sword through the back and a cape on the wrong side all passed as "done" in code. `touch` finds what goes through what, pictures find what looks wrong. Use both.
+- **The body is one contiguous mesh** with good character topology: quads, loops around the joints, fingers grown from the palm. Never tubes and balls stuck into each other. `figure.body` makes it, `bends` shows whether it holds together, and body.md says why.
 - **Never `start` over a file that exists**, and never edit the `.glb`. Once somebody has sculpted on the model by hand, `remodel` would throw that away: from then on change the mesh in the `.blend`.
 - **A sword with two edges looks the same after half a turn.** Whatever blends or turns one must go the short way, in the tools and in the engine. It is why swords spin at the start and end of a move.
 - **Mirrored moves are not free.** Joints and weapon have sides. Pose the other side anew.

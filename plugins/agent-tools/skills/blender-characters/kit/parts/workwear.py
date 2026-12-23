@@ -2,14 +2,16 @@
 shoulder guard and tools at the belt."""
 import numpy as np
 
-from kit.body.skin import PAULDRON, ROLL, SLEEVE, SPINE, TORSO, hanging
+from kit.body.skin import PAULDRON, ROLL, TORSO, hanging, smooth
+from kit.body.standard import HIP_HEIGHT
+from kit.parts import figure, limbs
 from kit.parts.robes import bodice
 from kit.shapes.form import RIBBON, Form, Profile, around, ball, bump, curve, sweep
 from kit.shapes.patch import Pattern, lines, wrap
 from kit.shapes.piece import Piece, pair
 
 
-def bib(outline, stuff="hide", border="trim", straps="leather"):
+def bib(outline, bulk, stuff="hide", border="trim", straps="leather"):
     """The upper part of an apron, on straps that cross behind the back."""
     surface, _ = bodice(outline, out=0.021, low=0.0, top=0.452)
 
@@ -27,7 +29,8 @@ def bib(outline, stuff="hide", border="trim", straps="leather"):
         path = curve([on(30 * side, 0.350, 0.010), (0.076 * side, 0.432, -0.084), (0.084 * side, 0.482, 0.000), (0.066 * side, 0.448, 0.086), on(172 * side, 0.300, 0.010), on(200 * side, 0.160, 0.008), on(222 * side, 0.070, 0.006)], 25)
         bands.merge(sweep(path, np.concatenate([[0.010], np.full(23, 0.0165), [0.010]]), straps, lambda p: (p[0] * 0.7, 0.9 if p[1] > 0.45 else 0.0, p[2]), 0.24, RIBBON))
         metal.merge(ball(0.0125, "trim", on(29.5 * side, 0.348, 0.020), (1, 1, 0.55), 8, 4))
-    return [Piece(form, "torso", SPINE), Piece(bands, "torso", SPINE), Piece(metal, "torso", SPINE)]
+    near = figure.on_trunk(bulk)
+    return [Piece(form, "torso", near), Piece(bands, "torso", near), Piece(metal, "torso", near)]
 
 
 def tails(bulk, sheet, panels, stuff="hide", border="trim", inside="hide"):
@@ -55,28 +58,22 @@ def tails(bulk, sheet, panels, stuff="hide", border="trim", inside="hide"):
     return result
 
 
-def rolled_sleeves(bulk, stuff="cloth", bare="skin"):
-    """To the elbow, where they are rolled up. The forearm is bare."""
-    b = bulk
-    skin = Profile([(-0.18, 0.040 * b, 0.044 * b), (-0.24, 0.041 * b, 0.045 * b), (-0.28, 0.041 * b, 0.044 * b), (-0.33, 0.045 * b, 0.049 * b), (-0.40, 0.040 * b, 0.044 * b), (-0.50, 0.027 * b, 0.031 * b)])
-    rows = Profile([(0.050, 0.015, 0.018), (0.040, 0.039 * b, 0.043 * b), (-0.01, 0.060 * b, 0.064 * b), (-0.10, 0.063 * b, 0.067 * b), (-0.18, 0.057 * b, 0.061 * b), (-0.235, 0.055 * b, 0.059 * b)])
-
-    def sleeve(degrees, height):
-        width, depth = rows(height)
+def rolled_sleeves(bulk, stuff="cloth"):
+    """To the elbow, where they are rolled up. They lie over bare arms."""
+    def ease(degrees, place):
         lean = np.radians(degrees)
-        folds = 0.0045 * np.sin(height * 130 + np.sin(lean) * 2.2 + np.cos(lean * 2)) * np.interp(height, [-0.22, -0.16, -0.05], [0.5, 1, 0])
-        return around(degrees, width + folds, depth + folds, height)
-    cloth = wrap(Pattern(np.linspace(-180, 180, 17), np.linspace(-0.235, 0.050, 15), stuff), sleeve)
-    for low, wide, thick, shade in ((-0.222, 0.060, 0.0135, 0.92), (-0.244, 0.057, 0.0125, 1.04)):
-        angle = np.linspace(0, 2 * np.pi, 17)[:-1]
-        path = np.stack([np.sin(angle) * wide * b, low + 0.004 * np.sin(angle * 2 + low * 90), np.cos(angle) * (wide + 0.004) * b], axis=-1)
-        cloth.merge(sweep(path, thick, stuff, (0, 1, 0), 1.2, shade=shade, loop=True))
-    arm = wrap(Pattern(np.linspace(-180, 180, 15), np.linspace(-0.50, -0.18, 14), bare), lambda degrees, height: around(degrees, *skin(height), height))
-    return pair(Piece(cloth, "arm_r", SLEEVE), Piece(arm, "arm_r", SLEEVE))
+        return np.interp(place, [-0.25, -0.19, -0.08, 0.08], [0.014, 0.018, 0.014, 0.010]) + 0.0035 * bump(place, -0.17, 0.05) * np.sin(place * 120 + np.cos(lean) * 1.8)
+    surface, end = limbs.arm(bulk), -0.232
+    rolls = Form()
+    turn = np.linspace(-180, 180, 21)[:-1]
+    for place, out, thick, shade in ((-0.213, 0.017, 0.0120, 0.93), (-0.234, 0.013, 0.0115, 1.04)):
+        path = surface(turn, place + 0.004 * np.sin(np.radians(turn) * 2 + place * 90), out)
+        rolls.merge(sweep(path, thick * (1 + 0.07 * np.sin(np.radians(turn) * 3)), stuff, (0, 1, 0), 1.15, shade=shade, loop=True))
+    return pair(limbs.sleeve(bulk, ease, 0.085, end, stuff, "under", 0.004, rows=18), Piece(rolls, "arm_r", limbs.along_arm(bulk)))
 
 
 def work_gloves(bulk, stuff="hide", border="trim", strap="leather"):
-    """The wide, stiff ends of thick gloves, with a strap around the wrist. Wear them over hands()."""
+    """The wide, stiff ends of thick gloves, with a strap around the wrist."""
     b = bulk
     rows = Profile([(-0.240, 0.040 * b, 0.044 * b), (-0.215, 0.039 * b, 0.043 * b), (-0.18, 0.046 * b, 0.050 * b), (-0.13, 0.062 * b, 0.067 * b), (-0.085, 0.074 * b, 0.080 * b)])
 
@@ -113,15 +110,21 @@ def shoulder_guard(size=1.0, stuff="iron", border="trim", strap="leather"):
             rivets.merge(ball(0.0072, "metal", dome(np.array([float(degrees)]), np.array([0.76]))[0] + (0.002, 0.002, 0), (1, 1, 1), 6, 4))
 
     def wall(across, along):
-        angle = np.radians(across * 104)
+        angle = np.radians(across * 82)
         reach = 0.092 - 0.012 * along
-        return np.stack([0.004 - np.cos(angle) * reach, 0.050 + along * (0.116 - 0.062 * across**2) - 0.030 * across**2, np.sin(angle) * (0.112 + 0.014 * along)], axis=-1)
+        return np.stack([0.004 - np.cos(angle) * reach, 0.050 + along * (0.098 - 0.086 * across**4) - 0.024 * across**2, np.sin(angle) * (0.112 + 0.014 * along)], axis=-1)
     form.merge(wrap(Pattern(np.linspace(-1, 1, 13), np.array([0, 0.3, 0.6, 0.84, 0.87, 1.0]), lambda _u, v: border if v > 0.86 else stuff), wall, 0.007, stuff, lambda _u, v: np.where(v > 0.86, 0.003, 0.0)))
-    plates = Piece(form.moved(scale=size), "arm_r", PAULDRON, "plate")
-    result = [plates.mirrored(), Piece(rivets.moved(scale=size), "arm_r", PAULDRON).mirrored()]
+    plates = Piece(form.moved(scale=size), "arm_r", _over_the_arm, "plate")
+    result = [plates.mirrored(), Piece(rivets.moved(scale=size), "arm_r", _over_the_arm).mirrored()]
     path = curve([(-0.120, 0.420, -0.082), (-0.060, 0.372, -0.136), (0.030, 0.300, -0.150), (0.112, 0.230, -0.100), (0.140, 0.205, 0.000), (0.100, 0.240, 0.098), (0.000, 0.320, 0.124), (-0.080, 0.390, 0.106), (-0.125, 0.425, 0.070)], 33)
     band = sweep(path, np.concatenate([[0.008], np.full(31, 0.0145), [0.008]]), strap, lambda p: (p[0], 0, p[2]), 0.26, RIBBON)
     return result + [Piece(band, "torso", TORSO)]
+
+
+def _over_the_arm(points):
+    """The lower plates lift with the arm, or it would come through them."""
+    share = 0.85 * smooth(HIP_HEIGHT + 0.47, HIP_HEIGHT + 0.36, points[:, 1])
+    return {"pauldron_r": 1 - share, "swing_r": share}
 
 
 def tongs(at=(0.150, 0.045, 0.040), length=0.30, stuff="iron"):

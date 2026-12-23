@@ -1,10 +1,12 @@
-"""Legs, their armour and the shoes."""
+"""What is worn on legs, and the shoes. The legs themselves belong to parts/figure.py."""
+from dataclasses import dataclass
+
 import numpy as np
 
 from kit.shapes.form import Form, Profile, around, ball, bump, curve, sweep
 from kit.shapes.patch import Pattern, lines, wrap
 from kit.shapes.piece import Piece, pair
-from kit.body.skin import ANKLE_CLOTH, LEG, SHIN_PLATE, SHOE, THIGH_PLATE
+from kit.body.skin import ANKLE_CLOTH, SHIN_PLATE, SHOE, THIGH_PLATE
 
 
 GROUND = -0.47 ## the floor, seen from the knee
@@ -12,20 +14,15 @@ GROUND = -0.47 ## the floor, seen from the knee
 FOOT = [(-0.068, 0.004, 0.022, 0.0), (-0.066, 0.016, 0.050, 0.0), (-0.060, 0.026, 0.074, 0.0), (-0.045, 0.036, 0.092, 0.0), (-0.015, 0.041, 0.100, 0.0), (0.030, 0.042, 0.084, 0.0), (0.075, 0.046, 0.062, 0.002), (0.110, 0.045, 0.047, 0.003), (0.140, 0.034, 0.035, 0.002), (0.158, 0.010, 0.022, 0.0)]
 
 
-def trousers(bulk, stuff="under"):
-    """Slim at the top, where they are under the skirt and would poke through."""
-    b = bulk
-    rows = Profile([
-        (0.04, 0.052 * b, 0.056 * b), (-0.06, 0.066 * b, 0.071 * b), (-0.18, 0.068 * b, 0.075 * b, -0.003), (-0.33, 0.056 * b, 0.063 * b, -0.004),
-        (-0.43, 0.047 * b, 0.053 * b, -0.004), (-0.50, 0.047 * b, 0.053 * b, 0.004), (-0.60, 0.050 * b, 0.060 * b, 0.013), (-0.74, 0.038 * b, 0.044 * b, 0.008), (-0.84, 0.031 * b, 0.036 * b),
-    ])
-
-    def surface(degrees, height):
-        width, depth, back = rows(height)
-        folds = 0.0028 * np.sin(height * 150 + np.radians(degrees) * 1.0) * bump(height, -0.46, 0.09)
-        return around(degrees, width + folds, depth + folds, height, back)
-    form = wrap(Pattern(np.linspace(-180, 180, 15), np.linspace(-0.84, 0.04, 17), stuff), surface)
-    return pair(Piece(form, "leg_r", LEG))
+def creased(metres=0.0028):
+    """The ease of tight trousers for figure.body: folds behind the knees and where the legs begin."""
+    def ease(part, degrees, place):
+        if part != "leg":
+            return np.zeros(np.shape(place))
+        behind = 0.5 - 0.5 * np.cos(np.radians(degrees))
+        crease = bump(place, -0.452, 0.050) * behind + 0.7 * bump(place, -0.05, 0.05) * (1 - behind)
+        return metres * crease * np.sin(place * 150 + np.radians(degrees) * 1.3)
+    return ease
 
 
 def leg_plates(bulk):
@@ -93,6 +90,12 @@ def sabatons(bulk):
     return pair(Piece(plates, "shin_r", SHOE, "plate"), Piece(_sole(foot, b), "shin_r", SHOE, "plate"), Piece(under, "shin_r", ANKLE_CLOTH))
 
 
+def _shaft(b):
+    """The shape of a boot over calf and ankle: half its width and depth, and how far back it lies."""
+    return Profile([(-0.44, 0.035 * b, 0.049 * b, -0.010), (-0.40, 0.0355 * b, 0.045 * b, -0.006), (-0.345, 0.0375 * b, 0.044 * b, 0.000), (-0.28, 0.0455 * b, 0.0525 * b, 0.007), (-0.20, 0.0555 * b, 0.0650 * b, 0.013),
+                    (-0.14, 0.0575 * b, 0.0675 * b, 0.013), (-0.08, 0.0540 * b, 0.0605 * b, 0.006), (-0.04, 0.0540 * b, 0.0600 * b, 0.000)])
+
+
 def boots(bulk, tall=0.30, stuff="leather", cuff="trim"):
     """Soft boots that reach so far up from the ankle, with a border at the top."""
     b = bulk
@@ -104,7 +107,7 @@ def boots(bulk, tall=0.30, stuff="leather", cuff="trim"):
         return np.stack([side - np.cos(angle) * width * b * 1.04, GROUND + 0.018 + np.sin(angle) ** 0.75 * (high - 0.018), -along], axis=-1)
     shoe = wrap(Pattern(np.linspace(0, 1, 13), np.array([-0.068, -0.066, -0.060, -0.045, -0.015, 0.018, 0.048, 0.078, 0.108, 0.134, 0.150, 0.158]), stuff), upper)
     top = -0.40 + tall
-    leg = Profile([(-0.44, 0.038 * b, 0.050 * b, -0.010), (-0.40, 0.040 * b, 0.049 * b, -0.006), (-0.34, 0.043 * b, 0.050 * b, 0.0), (-0.22, 0.055 * b, 0.064 * b, 0.010), (-0.14, 0.060 * b, 0.071 * b, 0.013), (-0.04, 0.058 * b, 0.066 * b, 0.005)])
+    leg = _shaft(b)
 
     def shaft(degrees, height):
         width, depth, back = leg(height)
@@ -130,40 +133,36 @@ def _sole(foot, b):
     return sole
 
 
-def stockings(bulk, right, left=None, bare="skin", top="under", thigh=1.0):
-    """Legs in stockings of any height, with short trousers above them. Each side is given as
-    (height below the hip where it ends, what it is made of, its border), or None for a bare leg. A [thigh] below 1 leaves room
-    under a long dress."""
-    result = []
-    for sign, worn in ((1, right), (-1, left or right)):
-        result.append(_stocking(bulk, worn, bare, top, thigh) if sign > 0 else _stocking(bulk, worn, bare, top, thigh).mirrored())
-    return result
+@dataclass(frozen=True)
+class Stockings:
+    """Legs in stockings of any height, with short trousers above them, for figure.body: give it
+    stuff() for its legs, the ease and the borders. Heights are below the hip."""
+    end: float
+    stuff: str = "stocking"
+    border: str = "trim"
+    bare: str = "skin"
+    top: str = "under"
+    short: float = -0.125 ## where the trousers end
+    ## Below 1 it leaves room under a long dress.
+    thigh: float = 1.0
+    BAND = 0.022
 
+    @property
+    def borders(self):
+        return {"leg": (self.short, self.end, self.end - self.BAND)}
 
-def _stocking(bulk, worn, bare, top, thigh):
-    b = bulk
-    end, stuff, border = worn or (-2.0, bare, bare)
-    rows = Profile([
-        (0.04, 0.052 * b, 0.056 * b), (-0.06, 0.068 * b, 0.073 * b), (-0.18, 0.067 * b, 0.074 * b, -0.003), (-0.33, 0.055 * b, 0.062 * b, -0.004),
-        (-0.43, 0.046 * b, 0.052 * b, -0.004), (-0.50, 0.044 * b, 0.049 * b, 0.004), (-0.60, 0.047 * b, 0.057 * b, 0.013), (-0.74, 0.034 * b, 0.040 * b, 0.008), (-0.84, 0.027 * b, 0.033 * b),
-    ])
+    def made(self, place):
+        if place > self.short:
+            return self.top
+        return self.bare if place > self.end else self.border if place > self.end - self.BAND else self.stuff
 
-    def surface(degrees, height):
-        width, depth, back = rows(height)
-        slim = 1 - (1 - thigh) * np.clip((height + 0.42) / 0.20, 0, 1)
-        width, depth = width * slim, depth * slim
-        knee = 0.004 * bump(degrees, 0, 30) * bump(height, -0.445, 0.030)
+    def ease(self, part, _degrees, place):
+        if part != "leg":
+            return np.zeros(np.shape(place))
+        slim = (1 - self.thigh) * 0.068 * np.clip((place + 0.42) / 0.20, 0, 1)
         # A tight border presses a little into the thigh.
-        tight = 0.0022 * bump(height, end + 0.004, 0.010) * -1 + 0.0022 * bump(height, end + 0.026, 0.012) + np.where(height < end, 0.0012, 0.0)
-        short = np.where(height > -0.125, 0.003, 0.0)
-        return around(degrees, width + knee + tight + short, depth + knee + tight + short, height, back)
-
-    def made(_degrees, height):
-        if height > -0.125:
-            return top
-        return bare if height > end else border if height > end - 0.022 else stuff
-    heights = lines(-0.84, 0.04, 22, *(at for at in (-0.125, -0.126, end, end - 0.001, end - 0.022) if at > -0.84))
-    return Piece(wrap(Pattern(np.linspace(-180, 180, 19), heights, made), surface), "leg_r", LEG)
+        tight = 0.0022 * bump(place, self.end + 0.026, 0.012) - 0.0022 * bump(place, self.end + 0.004, 0.010) + np.where(place < self.end, 0.0012, 0.0)
+        return tight + np.where(place > self.short, 0.003, 0.0) - slim
 
 
 def heels(bulk, lift=0.042, tall=0.0, stuff="leather", cuff="trim", strap=True):
@@ -213,7 +212,7 @@ def heels(bulk, lift=0.042, tall=0.0, stuff="leather", cuff="trim", strap=True):
 def boot_straps(bulk, heights=(-0.17, -0.25, -0.33), stuff="under", metal="trim"):
     """Around the shafts of boots(), with a buckle on the outside of each."""
     b = bulk
-    leg = Profile([(-0.44, 0.038 * b, 0.050 * b, -0.010), (-0.40, 0.040 * b, 0.049 * b, -0.006), (-0.34, 0.043 * b, 0.050 * b, 0.0), (-0.22, 0.055 * b, 0.064 * b, 0.010), (-0.14, 0.060 * b, 0.071 * b, 0.013), (-0.04, 0.058 * b, 0.066 * b, 0.005)])
+    leg = _shaft(b)
     bands, buckles = Form(), Form()
     for number, at in enumerate(heights):
         def surface(degrees, height):
@@ -240,7 +239,7 @@ def toe_caps(bulk, stuff="metal", border="trim", begin=0.092):
 def shin_guards(bulk, stuff="iron", border="trim", top=-0.065, low=-0.330):
     """One bent plate over the front of each boot, rising to a point below the knee."""
     b = bulk
-    leg = Profile([(-0.40, 0.040 * b, 0.049 * b, -0.006), (-0.34, 0.043 * b, 0.050 * b, 0.0), (-0.22, 0.055 * b, 0.064 * b, 0.010), (-0.14, 0.060 * b, 0.071 * b, 0.013), (-0.04, 0.058 * b, 0.066 * b, 0.005)])
+    leg = _shaft(b)
 
     def plate(across, along):
         height = top + (low - top) * along + (0.050 * np.clip(1 - np.abs(across), 0, 1) ** 1.2) * (1 - along)

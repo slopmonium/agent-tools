@@ -2,8 +2,9 @@
 and what is worn under them. Edges and hems are functions, so nothing has to be the same on both sides."""
 import numpy as np
 
-from kit.body.skin import FORE, PAULDRON, SLEEVE, SPINE, TORSO, hanging, smooth
+from kit.body.skin import FORE, PAULDRON, TORSO, hanging, smooth
 from kit.body.standard import HIP_HEIGHT, WAIST, Sheet
+from kit.parts import figure
 from kit.parts.cloth import pleats
 from kit.shapes.form import Form, Profile, around, ball, bump, curve, sweep
 from kit.shapes.patch import Pattern, lines, wrap
@@ -143,18 +144,6 @@ def wide_sleeves(bulk, stuff="cloth", inside="lining", border="trim", top=-0.015
     return pair(Piece(form, "fore_r", FORE))
 
 
-def arms(bulk, stuff="skin"):
-    """Bare arms, or a tight sleeve. [stuff] may be a function of degrees and height below the shoulder."""
-    b = bulk
-    rows = Profile([(0.050, 0.010, 0.012), (0.040, 0.030 * b, 0.034 * b), (0.0, 0.046 * b, 0.050 * b), (-0.09, 0.045 * b, 0.049 * b), (-0.20, 0.039 * b, 0.043 * b),
-                    (-0.28, 0.036 * b, 0.039 * b), (-0.34, 0.038 * b, 0.042 * b), (-0.44, 0.030 * b, 0.033 * b), (-0.50, 0.024 * b, 0.028 * b)])
-
-    def surface(degrees, height):
-        width, depth = rows(height)
-        return around(degrees, width, depth, height)
-    return pair(Piece(wrap(Pattern(np.linspace(-180, 180, 15), np.linspace(-0.50, 0.050, 21), stuff), surface), "arm_r", SLEEVE))
-
-
 def bodice(outline, stuff="cloth", out=0.010, low=-0.07, top=0.44, back=None):
     """Follows the trunk closely. [stuff] may be a function of degrees and height above the waist,
     and [top] of degrees."""
@@ -171,9 +160,9 @@ def bodice(outline, stuff="cloth", out=0.010, low=-0.07, top=0.44, back=None):
     return surface, Pattern(lines(-180, 180, 41, -9, 9, -7, 7), np.linspace(0, 1, 18), made)
 
 
-def worn(surface, pattern, thick=0.0, inside="under", lift=None):
+def worn(bulk, surface, pattern, thick=0.0, inside="under", lift=None):
     """A bodice as a piece."""
-    return [Piece(wrap(pattern, surface, thick, inside, lift, back=thick > 0), "torso", SPINE)]
+    return [Piece(wrap(pattern, surface, thick, inside, lift, back=thick > 0), "torso", figure.on_trunk(bulk))]
 
 
 def collar(stuff="pale", border="trim", high=0.532):
