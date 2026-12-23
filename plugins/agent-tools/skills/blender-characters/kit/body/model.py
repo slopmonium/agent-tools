@@ -18,8 +18,8 @@ SECOND = "second"
 LIMBS = {"arm": ("arm", "fore", "roll", "hand", "fingers", "tips", "thumb", "pauldron", "swing", "shoulder"), "leg": ("leg", "shin", "foot", "toes")}
 
 
-def build(title, pieces, body, sheets, palette, picture=None):
-    """[pieces] are modelled on the standard body and take the shape of this one. [picture] are the
+def build(title, pieces, body, flesh, sheets, palette, picture=None):
+    """[pieces] are modelled on the standard body and take the shape of this one, with [flesh], a Build, on it. [picture] are the
     rows of colours of a drawn face, which then lies on the skin of pieces that are marked for it."""
     origins = standard.origins(body.bulk)
     points, faces, stuff, shade, second, normals, groups, face_points, carried = [], [], [], [], [], [], {}, [], []
@@ -27,8 +27,8 @@ def build(title, pieces, body, sheets, palette, picture=None):
         form, first = piece.form, len(np.concatenate(points)) if points else 0
         on_standard = form.points + np.array(origins[piece.origin])
         weights = piece.follow(on_standard)
-        placed = body.reshape(on_standard, weights, sheets)
-        shaped = form if body.is_standard else Form().add(placed, form.faces, form.stuff, form.shade)
+        placed = body.reshape(flesh.fill(on_standard, weights, body.bulk, hung), weights, sheets)
+        shaped = form if body.is_standard and flesh.is_standard else Form().add(placed, form.faces, form.stuff, form.shade)
         points.append(placed)
         faces += [tuple(first + i for i in face) for face in form.faces]
         stuff += _with_face(form) if piece.face and picture is not None else form.stuff

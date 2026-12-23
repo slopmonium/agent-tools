@@ -21,6 +21,17 @@ $F look mira                                # prints the path of a picture: open
 
 Then check `tools/figures/settings.py`: folders, frame rate, where figures look (`+Z` for glTF, `-Z` for Godot nodes), joint names, how colours are exported. Ask the user about these only if the project does not answer them.
 
+## How characters are made
+
+**Every character is made this way**, new ones and those that are converted, main or minor:
+
+1. **A body first**: one contiguous mesh from neck to fingertips and ankles, made by `figure.body`. See "The body is one skin" in body.md.
+2. **Its proportions and build**: `Body` for where the joints are, `Build` for how much is on them. Offer the user about four builds as pictures, bare and dressed, before details are worked out.
+3. **Clothes on top**, which follow the skin's weights. What lies close is the body in another stuff.
+4. **Bend it** (`bends`), bare and dressed, before the first move is made.
+
+Never put a character together from separate limbs, not even for a quick draft: every later step would be done on shapes that have to go.
+
 ## Before modelling
 
 Settle with the user, as each of these is dear to change later: who the character is and what gives them away as a silhouette, reference pictures if there are any, proportions, what they hold, and which moves the game needs with their lengths and blows. Offer two or three directions as pictures rather than in words.

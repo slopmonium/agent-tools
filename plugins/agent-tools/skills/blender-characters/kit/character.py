@@ -2,6 +2,7 @@
 from dataclasses import dataclass, field
 
 from kit.body.body import Body
+from kit.body.build import Build
 
 
 @dataclass(frozen=True)
@@ -10,6 +11,8 @@ class Character:
     ## A function that gives all Pieces. It is called inside Blender's Python, but needs no Blender.
     pieces: object
     body: Body = Body()
+    ## How strong or slight, at the same skeleton.
+    build: Build = Build()
     ## Cloth and hair that swing, see parts.cloth.
     sheets: list = field(default_factory=list)
     ## None for empty hands.
