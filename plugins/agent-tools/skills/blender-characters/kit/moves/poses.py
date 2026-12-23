@@ -46,24 +46,63 @@ class Keyed:
     main: list = None
 
 
+@dataclass
+class Altered:
+    """Other keys for a few parts of a move that is there, such as one arm of a walk. The rest stays
+    as it is. In a loop the keys go round, so the last frame needs none. REST and by() mean the move
+    as it is now, so by() adds up when it is made twice: rather give places."""
+    keys: dict
+
+
+## What a frame holds, and which parts of a pose it comes from.
+TRUNK = {"hips", "pelvis", "chest"}
+MADE_OF = {
+    "hips": TRUNK, "chest": TRUNK, "head": TRUNK | {"head"}, HOLD: {HOLD},
+    "hand_r": {"hand", "aim", "flat"}, "elbow_r": TRUNK | {"hand", "elbow_r"}, "hand_l": {"left", "left_aim", "left_flat"}, "elbow_l": TRUNK | {"left", "elbow_l"},
+    **{f"foot_{side}": {f"ball_{side}", f"sole_{side}"} for side in "lr"}, **{f"knee_{side}": TRUNK | {f"ball_{side}", f"sole_{side}"} for side in "lr"},
+}
+
+
+def altered(change, move, body):
+    """[move] in the neutral format with the change, and what is beyond reach, as from drawn()."""
+    joints, last = _Joints(body), len(move["frames"]) - 1
+    was = [joints.described(frame) for frame in move["frames"]]
+    _check(change.keys, was[0])
+    at = {name: _track([(key[0], _value(key[1], was[key[0]][name]), *key[2:]) for key in keys], last, move["loop"]) for name, keys in change.keys.items()}
+    frames, beyond = [], {}
+    for number, before in enumerate(move["frames"]):
+        frame, far = joints.posed(was[number] | {name: values[number] for name, values in at.items()}, before)
+        frames.append(before | {name: frame[name] for name, parts in MADE_OF.items() if parts & set(at)})
+        _note(beyond, {name: far[name] for name in far if MADE_OF[name] & set(at)}, number)
+    return move | {"frames": frames}, beyond
+
+
 def drawn(keyed, ready, body):
     """The move in the neutral format, and how far beyond their reach hands and feet are at worst, as
     {"hand_r": (metres, frame), ...}. [ready] is the frame of the ready pose."""
     joints = _Joints(body)
     rest = joints.described(ready)
-    unknown = set(keyed.keys) - set(rest)
-    if unknown:
-        raise ValueError(f"No part is called {', '.join(sorted(unknown))}. There are {', '.join(rest)}")
+    _check(keyed.keys, rest)
     at = {name: _track([(key[0], _value(key[1], rest[name]), *key[2:]) for key in keyed.keys.get(name, [(0, REST)])], keyed.last) for name in rest}
     frames, beyond = [], {}
     for number in range(keyed.last + 1):
         frame, far = joints.posed({name: values[number] for name, values in at.items()}, ready)
         frames.append(frame)
-        for name, distance in far.items():
-            if distance > beyond.get(name, (0.0, 0))[0]:
-                beyond[name] = distance, number
+        _note(beyond, far, number)
     keys = keyed.main or sorted({key[0] for key in keyed.keys.get("hips", [(0,)])} | {0, keyed.last, *keyed.blows})
     return {"frames": frames, "keys": keys, "blows": keyed.blows, "loop": keyed.loop}, beyond
+
+
+def _check(keys, known):
+    unknown = set(keys) - set(known)
+    if unknown:
+        raise ValueError(f"No part is called {', '.join(sorted(unknown))}. There are {', '.join(known)}")
+
+
+def _note(beyond, far, number):
+    for name, distance in far.items():
+        if distance > beyond.get(name, (0.0, 0))[0]:
+            beyond[name] = distance, number
 
 
 def _value(value, rest):
@@ -72,8 +111,11 @@ def _value(value, rest):
     return np.asarray(rest) + value.amount if isinstance(value, Offset) else value
 
 
-def _track(keys, last):
+def _track(keys, last, round_and_round=False):
     """Smooth through all keys without swinging past them."""
+    if round_and_round and len(keys) > 1:
+        once = [key for key in keys if key[0] < last]
+        keys = [(key[0] + shift, *key[1:]) for shift in (-last, 0, last) for key in once]
     frames = np.array([key[0] for key in keys], float)
     values = np.array([np.atleast_1d(key[1]) for key in keys], float)
     if len(keys) == 1:

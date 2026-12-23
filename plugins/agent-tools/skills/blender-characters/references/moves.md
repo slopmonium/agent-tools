@@ -25,6 +25,12 @@ Weight for something heavy: sink before lifting it, go up on the toes, fall with
 
 Between two opposite aims of a weapon put a key that says which way around it goes, or it passes through the body.
 
+## Changing a part of a move
+
+`Altered(keys)` in `<name>_moves.py` gives new keys to a few parts of a move that is there, such as one arm of a walk, and leaves the rest as it is. In a loop the keys go round.
+
+An arm that swings: shoulders lead, the hand comes 1 or 2 frames after the opposite foot, what it holds 3 to 5 after. The hand hangs almost at the arm's full length. If it stays at one height or the elbow is as high as the shoulder, the arm looks nailed to the body.
+
 ## Loops
 
 `breathing()` and `drifting()` in `moves/loops.py` turn a still pose into one that lives. A figure that stands perfectly still looks broken, one that sways more than a centimetre looks drunk.

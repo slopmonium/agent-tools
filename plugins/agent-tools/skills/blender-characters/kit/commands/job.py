@@ -71,4 +71,5 @@ class Job:
     def save(self):
         path = self.place.file(self.name)
         path.parent.mkdir(parents=True, exist_ok=True)
+        bpy.context.preferences.filepaths.save_version = 0 # no .blend1 beside it, the repository remembers
         bpy.ops.wm.save_as_mainfile(filepath=str(path), compress=True)

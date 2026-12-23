@@ -49,6 +49,16 @@ class Moves(unittest.TestCase):
         self.assertLess(metres, 0.012)
         self.assertLess(degrees, 0.5)
 
+    def test_one_arm_can_be_altered_alone(self):
+        given = neutral.checked("walk", read.move(self.rig, bpy.data.actions["walk"]))
+        change = poses.Altered({"hand": [(1, (0.34, 0.84, -0.05)), (17, (0.36, 0.84, 0.18))]})
+        new, _beyond = poses.altered(change, given, self.body)
+        self.assertAlmostEqual(new["frames"][17]["hand_r"][2], 0.18, 5)
+        self.assertNotEqual(new["frames"][5]["elbow_r"], given["frames"][5]["elbow_r"])
+        for name in ("hand_l", "elbow_l", "foot_l", "knee_r", "hips", "head"):
+            self.assertEqual(new["frames"][5][name], given["frames"][5][name], name)
+        self.assertLess(np.abs(np.array(new["frames"][0]["hand_r"][:3]) - new["frames"][-1]["hand_r"][:3]).max(), 1e-6)
+
     def test_a_hit_arrives_fast_and_stops_dead(self):
         track = poses._track([(0, (0.0,)), (10, (1.0,), poses.HIT), (20, (1.0,))], 20)[:, 0]
         self.assertGreater(track[10] - track[9], 0.12)
