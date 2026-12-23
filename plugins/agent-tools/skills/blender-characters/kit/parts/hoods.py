@@ -20,10 +20,10 @@ def lowered(bulk, stuff="cloth", inside="lining", border="trim", deep=0.250, ope
         folds = 0.006 * np.sin(np.radians(degrees) * 7) * hang + 0.010 * np.sin(np.radians(degrees) * 3 + along * 5) * np.clip(along - 0.3, 0, 1) * behind
         low = height - hang * behind * (deep * 0.62 + deep * 0.38 * point) + 0.030 * np.sin(np.clip(along / 0.34, 0, 1) * np.pi / 2) * behind
         belly = 0.066 * behind * np.sin(np.clip(along, 0, 1) * np.pi) ** 0.8
-        lies = 0.062 * behind * np.clip(along * 2 - 0.6, 0, 1) # on what is below it
+        lies = 0.095 * behind * np.clip(along * 2 - 0.6, 0, 1) # on what is below it
         return around(degrees, radius * b + folds + belly * 0.4 + lies * 0.3, radius * 0.84 * b + folds + belly + lies, low, 0.012 + 0.012 * behind)
 
     def made(_degrees, along):
-        return inside if along < 0.30 else border if along < 0.37 or along > 0.94 else stuff
+        return inside if along < 0.30 else border if along < 0.37 else stuff
     form = wrap(Pattern(np.linspace(open_to, 360 - open_to, 41), lines(0, 1, 13, 0.30, 0.37, 0.94), made), surface, 0.006, inside, lambda _u, v: np.where((v > 0.295) & (v < 0.375), 0.0025, 0.0))
     return [Piece(form, "torso", TORSO)]
