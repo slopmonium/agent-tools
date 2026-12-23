@@ -30,6 +30,7 @@ EXPRESSIONS = {
     "determined": replace(CALM, droop=0.45, raised=0.30, brow_in=-0.0074, brow_out=0.0016, knit=0.0030, corners=-0.0006),
     "smile": replace(CALM, raised=0.22, brow_in=0.0022, brow_out=0.0008, corners=0.0030, wide=0.0016),
     "joy": replace(CALM, closed=1.0, laughing=1.0, brow_in=0.0044, brow_out=0.0024, corners=0.0036, wide=0.0024, open=0.0075),
+    "grin": replace(CALM, droop=0.40, raised=0.42, brow_in=-0.0050, brow_out=0.0042, knit=0.0016, corners=0.0068, wide=0.0054, open=0.0050),
     "surprised": replace(CALM, droop=-1.35, raised=-0.22, brow_in=0.0088, brow_out=0.0066, wide=-0.0030, corners=-0.0026, open=0.0100, iris=0.80),
     "speak": replace(CALM, open=0.0048, wide=-0.0010),
 }

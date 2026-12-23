@@ -15,9 +15,11 @@ def touches(job):
 
 
 def restless(job):
-    """What moves although it should not: joints that fidget, and a planted weapon off the ground."""
+    """What moves although it should not: joints that fidget or take the long way around, and a planted weapon off the ground."""
     for action in job.actions():
-        told = [f"{joint} jolts by up to {max(frames.values()) * 1000:.0f} mm in {spans.told(frames)}" for joint, frames in fidgets.look(job.rig, action).items()] or ["joints are calm"]
+        told = [f"{joint} jolts by up to {max(frames.values()) * 1000:.0f} mm in {spans.told(frames)}" for joint, frames in fidgets.look(job.rig, action).items()]
+        told += [f"elbow_{side} goes all the way around the arm in {first}-{last}" for side, (first, last) in steady.circling(job.rig, action).items()]
+        told = told or ["joints are calm"]
         gap = ground.gap(job.rig, job.model, action)
         if gap:
             metres, frame = gap

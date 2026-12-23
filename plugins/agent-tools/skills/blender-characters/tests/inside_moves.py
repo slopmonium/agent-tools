@@ -12,7 +12,7 @@ from kit.body.body import Body
 from kit.moves import carry, ends, fidgets, fit, ground, neutral, poses, reach, read, roll, steady, untangle
 from kit.moves.gait import Gait
 from kit.moves.pendulum import pendulum
-from kit.moves.sheet import Sheet
+from kit.moves.sheet import Sheet, at_rest
 from kit.rig import record
 from kit.rig.anatomy import ITEM
 
@@ -192,6 +192,20 @@ class Moves(unittest.TestCase):
         self.assertEqual(fidgets.look(self.rig, action), {})
         for old, new in zip(hands, read.move(self.rig, action)["frames"]):
             self.assertLess(np.abs(np.subtract(old["hand_r"][:3], new["hand_r"][:3])).max(), 0.001)
+
+    def test_an_elbow_that_takes_the_long_way_is_found(self):
+        action = bpy.data.actions["ready"].copy()
+        self.assertEqual(steady.circling(self.rig, action), {})
+        sheet = Sheet(self.rig, action)
+        with at_rest(self.rig):
+            arms = steady._arms(self.rig, sheet, "r")
+            for row, turn in enumerate(np.linspace(0, 2 * np.pi, len(sheet))):
+                steady._point(self.rig, sheet, row, "r", arms[row], turn)
+        sheet.write("ctl_elbow_r", "location")
+        found = steady.circling(self.rig, action)
+        self.assertEqual(list(found), ["r"])
+        first, last = found["r"]
+        self.assertGreater(last - first, len(sheet) * 0.7)
 
     def test_a_planted_weapon_is_known_everywhere(self):
         ready = read.pose(self.rig)

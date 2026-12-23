@@ -54,7 +54,7 @@ Avoid it from the start:
 2. An arm looks straight at 170 degrees. Never key it straighter, not even for a thrust.
 3. Point elbows down and out, away from the line from shoulder to hand. Where the target lies on that line, the elbow has no side to choose.
 4. When a hand lets go of the weapon or takes it, give it 8 to 12 frames.
-5. Run `still` when a move is done. It names the elbows and knees that jolt although their hand or foot hardly moves, and the frames. Then look at those in a film at half speed. A still picture does not show any of this. `reach` prints how far hands were asked to go beyond their reach, and `steady` the worst jolt of an elbow, whatever its hand does: in a slow part more than 20 mm is seen, in a blow 100 mm is normal.
+5. Run `still` when a move is done. It names the elbows and knees that jolt although their hand or foot hardly moves, and the frames. Then look at those in a film at half speed. If it says that an elbow goes all the way around the arm, `steady` does not help, it only spreads the turn over more frames: put the elbow of the frames after it where the short way leads. A still picture does not show any of this. `reach` prints how far hands were asked to go beyond their reach, and `steady` the worst jolt of an elbow, whatever its hand does: in a slow part more than 20 mm is seen, in a blow 100 mm is normal.
 
 ## Changing a part of a move
 
@@ -99,7 +99,7 @@ Always in this order, `ready` before all others.
 | Command | What it does |
 |---|---|
 | `touch` | lists which parts go through each other, in which frames. A handful of faces in one frame of a fast blow is nothing. Skirts and capes are not counted |
-| `still` | lists the elbows and knees that jolt although their hand or foot hardly moves, in which frames, and how far a planted weapon is off the ground at worst. It changes nothing |
+| `still` | lists the elbows and knees that jolt although their hand or foot hardly moves, in which frames, elbows that go all the way around the arm, and how far a planted weapon is off the ground at worst. It changes nothing |
 | `reach` | hands slow down before the arm is straight and stay within its length. A left hand on the weapon brings the weapon closer. The first and last frames stay, so that moves still join: if one begins out of reach, change the pose before it |
 | `roll` | the weapon and fists roll the short way, and in a blow the edge leads |
 | `untangle` | moves arms and weapon apart with the smallest change that works. A few minutes for each move. It saves after every move |

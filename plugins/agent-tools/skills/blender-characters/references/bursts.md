@@ -30,6 +30,8 @@ At 60 frames a second, for 3.5 seconds with the blow at about 2.2:
 
 **If it lacks weight, look at the pacing before the poses.** Even motion from beginning to end is weightless, however large it is. Weight is the contrast: stillness, a crack, silence, a slam.
 
+**Several blows** have to grow, or the last one is only one more. Let each differ in how it is swung (short, all the way around, then from as high as she can reach), in what it leaves behind, and in how far back the camera stands. The pause before the last is the longest of all. The show asks the ability when each blow lands, so that they cannot drift apart, and every blow gets its jolt.
+
 ## The body after the blow
 
 - One recovery, as long as the impact: she sinks 5 frames further, stays low with the head bowed, lifts the eyes, then rises slowly and draws the weapon up. Hips, chest, head and hands each turn once and do not go back.
@@ -41,7 +43,7 @@ At 60 frames a second, for 3.5 seconds with the blow at about 2.2:
 
 - **One hard cut** in the whole burst, two at most. Between other shots move the camera, 0.3 s for a turn around the figure and 0.07 s for a whip. Six shots with a cut each were "too many cuts too quickly".
 - The last shot ends close to the player's own view and way of looking, so that the return is not a cut either.
-- **Show the ones who are hit.** From behind the performer's shoulder, performer to one side and all foes in the picture. A face at the moment of the blow is worth less than what the blow does.
+- **Show the ones who are hit.** From behind the performer's shoulder, performer to one side and all foes in the picture. A face at the moment of the blow is worth less than what the blow does. Show the face before, once and near: a grin or a narrowed eye there says who is about to strike. Expressions made for a talk are too small for it: `grin` shows teeth under lowered brows, `smile` does not.
 - Head and body may face different ways, but the eyes belong on the foes, also when the body turns to the camera. In key poses the head turns in the space of the figure, not of the chest.
 - During the impact the camera lingers: a slow drift, no new shot. Low and wide makes effects tall. If the figure is too small there to be seen, that is fine as long as her motion is quiet.
 - Measure shots from the performer (right, up, back), and from a joint for close-ups, so that they work anywhere. Test that the joints they name exist: a wrong name may fall back to the feet without a word.
@@ -51,6 +53,9 @@ At 60 frames a second, for 3.5 seconds with the blow at about 2.2:
 
 - **Longer must not mean slower.** An effect whose shader runs from 0 to 1 over its life moves in slow motion when its life is stretched, and the player reads it as time slowing down. Give it two clocks: one for appearing and fading, one for how its pattern flows, at its usual speed.
 - What bursts apart once, such as splinters and rings, comes again in two or three waves 0.4 s apart, each about 0.8 as large, at full speed.
+- **Marks on the ground start where the weapon strikes**, not at the performer's feet, and so do rings, dust and the area that is hit. Take the place from the weapon, not from a number.
+- **What comes out of the ground needs a reason to be there.** Fire that rises from the cracks themselves, ring after ring outwards, reads as one event. The same fire at even distances reads as a curtain. Leave out the part between camera and performer, or it hides both.
+- **A crack is a channel, not a stripe.** A flat strip with a glowing pattern looks painted on. In the shader follow the line of sight down from the surface until it meets a wall or the bottom: give the mesh its half width and the direction across it, and it takes a few lines instead of the many steps of a height map. Dark walls lit from below, melt that creeps along the bottom and a crisp rim do the rest. Limit how flat the line of sight may get, or cracks far away show only their near wall. Raise the melt with each blow and let it sink at the end.
 - Everything in the show ends together or in an order: light, then the things it built, then marks on the ground.
 - An effect over the whole screen (ink, paper, negative) can leave the performer as they are: a second camera, exactly where the first one is, draws only the figure onto a clear texture of half size, without lights, sky or haze, and the shader skips where it is not clear. It exists only during the burst. Copy the camera right before drawing, or the outline lags a frame behind.
 - The interface fades out. Hide touch controls by making them clear, as hidden ones let go of the fingers on them.
