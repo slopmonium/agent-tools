@@ -8,7 +8,7 @@ import bpy
 import numpy as np
 
 from kit.body.body import Body
-from kit.moves import carry, ends, fit, neutral, poses, read, roll, steady
+from kit.moves import carry, ends, fit, neutral, poses, reach, read, roll, steady
 from kit.moves.gait import Gait
 from kit.moves.pendulum import pendulum
 from kit.moves.sheet import Sheet
@@ -170,6 +170,26 @@ class Moves(unittest.TestCase):
         self.assertLess(after, before / 5)
         for old, new in zip(hands, read.move(self.rig, action)["frames"]):
             self.assertLess(np.abs(np.subtract(old["hand_r"][:3], new["hand_r"][:3])).max(), 0.001)
+
+    def test_an_arm_never_snaps_straight(self):
+        action = bpy.data.actions["ready"].copy()
+        sheet = Sheet(self.rig, action)
+        middle, count = len(sheet) // 2, len(sheet)
+        way = np.interp(range(count), (0, middle, count - 1), (0.0, 0.5, 0.0))
+        sheet.values("ctl_hand_r", "location")[:] += way[:, None] * (1.0, 0.0, 0.0)
+        sheet.write("ctl_hand_r", "location")
+        before, after = reach.ease(self.rig, action)["r"]
+        self.assertGreater(before, 0.05)
+        self.assertEqual(after, 0.0)
+
+    def test_a_hand_within_reach_is_left_alone(self):
+        action = bpy.data.actions["ready"].copy()
+        before = read.move(self.rig, action)["frames"]
+        reach.ease(self.rig, action)
+        self.assertEqual(before, read.move(self.rig, action)["frames"])
+        shares = [reach.soft(share) for share in np.linspace(0.8, 1.5, 50)]
+        self.assertGreater(np.diff(shares).min(), 0.0)
+        self.assertLess(max(shares), 1.0)
 
 
 result = unittest.TextTestRunner(verbosity=1).run(unittest.defaultTestLoader.loadTestsFromTestCase(Moves))

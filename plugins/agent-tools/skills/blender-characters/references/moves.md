@@ -21,17 +21,39 @@ A move is an action. A marker named `blow` says when a hit lands. The properties
 
 Hands without a weapon take the same care: `aim` is then the side of the thumb, and `curl` opens and closes the fist. A push ends with open, stretched fingers, a throw goes from a fist to an open hand in the three frames of the blow.
 
+A heavy weapon leads and the body follows. It strikes first, while the figure is still in the air or up on its toes, and stays where it struck: key the hand from the weapon's head backwards, so that only the shaft tips over. The front foot lands 5 or 6 frames after the blow, the back foot 2 later, and the hips sink 3 or 4 more. If all of it arrives in one frame, the blow looks light. Give the fast way down a key in every frame, or the hands take a short cut across the face.
+
+Arms are stretched when the blow lands, about 98 percent of their length, and bend only when the body comes down after it. With two hands on a hammer that takes shoulders above the hands and a flat shaft: a steep one leaves both elbows bent. Turning the chest toward the side of the second hand lengthens that arm as well. Keep the front knee back until then, or it hides the arms from the side.
+
 Weight for something heavy: sink before lifting it, go up on the toes, fall with it instead of pushing it, sit back and strain to pull it free, and be thrown back a little when it comes. Take at least a second. The head looks at the target all the time.
 
 `pose` says when a hand or foot is asked to go beyond its reach, the second hand on a weapon included. Take that seriously: a limb out of reach goes completely straight, its hand leaves the handle, and the elbow snaps when it bends again. Move the hips or the chest toward it, or the weapon closer.
-
-Hands, feet, elbows and knees already have IK targets, and a joint that fidgets does not need more of them. Its target jumps, or the limb is almost straight, where a few millimetres of the hand are many of the elbow.
 
 Moves of a combo flow into each other: the next one begins in the pose that the one before has when it may be cut short, for every part, or something jumps.
 
 Between two opposite aims of a weapon put a key that says which way around it goes, or it passes through the body.
 
 The great move of a character, with a camera and effects of its own, has its own guide: bursts.md.
+
+## Elbows and knees that stay calm
+
+Hands, feet, elbows and knees all have IK targets already. A joint that fidgets does not need more of them. It has one of these causes:
+
+| What you see | Cause | What to do |
+|---|---|---|
+| the elbow flips from side to side | its target jumps, or was meant for a hand that is somewhere else, such as the left one on the weapon | `steady`, and few keys for `elbow_r` and `elbow_l` that change slowly |
+| it trembles after cleaning | `untangle` moves it frame by frame | `steady` after `untangle`, every time |
+| it snaps straight or out of it | the hand is asked to go further than the arm can. The last centimetre of the way opens the elbow by about 20 degrees | `reach`, or better, bring the hips, the chest or the weapon closer |
+| the hand leaves the handle | the same, for the second hand on a weapon | the same |
+| the arm stops dead twice in a walk | keys only where it turns around | `pendulum(...)` |
+
+Avoid it from the start:
+
+1. Take every warning of `pose` about reach seriously, even 2 cm.
+2. An arm looks straight at 170 degrees. Never key it straighter, not even for a thrust.
+3. Point elbows down and out, away from the line from shoulder to hand. Where the target lies on that line, the elbow has no side to choose.
+4. When a hand lets go of the weapon or takes it, give it 8 to 12 frames.
+5. Look at the numbers that `reach` and `steady` print, for every move, and at the elbows in a film at half speed. A still picture does not show any of this. In a slow part an elbow that jolts by more than 20 mm is seen, in a blow 100 mm is normal.
 
 ## Changing a part of a move
 
@@ -76,6 +98,7 @@ Always in this order, `ready` before all others.
 | Command | What it does |
 |---|---|
 | `touch` | lists which parts go through each other, in which frames. A handful of faces in one frame of a fast blow is nothing. Skirts and capes are not counted |
+| `reach` | hands slow down before the arm is straight and stay within its length. A left hand on the weapon brings the weapon closer. The first and last frames stay, so that moves still join: if one begins out of reach, change the pose before it |
 | `roll` | the weapon and fists roll the short way, and in a blow the edge leads |
 | `untangle` | moves arms and weapon apart with the smallest change that works. A few minutes for each move. It saves after every move |
 | `steady` | elbows swing evenly around the line from shoulder to hand. After `untangle`, which finds them frame by frame. It says how much the worst jolt changed. Where a fast blow got worse, leave it out |
