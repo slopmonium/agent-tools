@@ -12,6 +12,10 @@ Everything is modelled on one body, 1.74 m tall, standing straight with its arms
 
 Below about 0.8 or above 1.25 for one value, look closely at the joints next to it.
 
+`Build(neck, chest, bust, waist, hips, seat, arms, forearms, thighs, calves)` says how much is on those bones, 1 being the standard. It moves the surface and everything worn on it, but no joint. So a character can try on a build without any change to clothes or moves. Only where a hand rests on the body, as on a hip, does the pose have to follow.
+
+To let the user choose a build, make about four that differ clearly, in the same outfit and pose, and show them side by side on one floor line, true to scale (`look` fits each figure into its picture, which hides that one is taller), once dressed and once bare in a plain suit. Clothes hide the waist, and the bare one shows mistakes. Keep the numbers of a build that was shown: changes are asked for relative to what was seen.
+
 ## The body is one skin
 
 The actual body, meaning neck, trunk, arms, hands, fingers and legs, is **one contiguous mesh with the topology of a character model**. Never build it from tubes and balls that stick into each other: a shoulder made that way looks dislocated as soon as the arm moves, hands look like cylinders, and no weights can repair it. `figure.body` makes it, and what a body of your own needs is the same:
