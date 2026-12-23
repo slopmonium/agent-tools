@@ -3,7 +3,7 @@ import bpy
 from PIL import Image
 
 from kit.commands.job import Stop
-from kit.output import camera, preview, stance
+from kit.output import bends, camera, preview, stance
 from kit.reference import compare as comparing
 from kit.reference import drawing
 from kit.rig import record
@@ -12,6 +12,10 @@ from kit.rig import record
 def look(job):
     move = job.move or ("ready" if "ready" in bpy.data.actions else None)
     job.say(preview.look(job.picture("look.png"), tuple(job.views), move, job.size))
+
+
+def bent(job):
+    job.say(bends.show(job.picture("bends.png"), job.size))
 
 
 def sheet(job):

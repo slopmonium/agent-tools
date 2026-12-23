@@ -92,7 +92,9 @@ def _follow(rig):
         _bend(rig, f"leg_{side}", f"shin_{side}", f"ctl_foot_{side}", f"ctl_knee_{side}")
         _copy(rig, f"foot_{side}", "COPY_ROTATION", f"ctl_foot_{side}")
         _bend(rig, f"arm_{side}", f"fore_{side}", f"help_wrist_{side}", f"ctl_elbow_{side}")
-        # The shoulder plates point where the arm does, but do not roll with it.
+        # The cap of the shoulder points where the arm does, but does not roll with it. Plates on it
+        # go along only a part of the way.
+        _copy(rig, f"swing_{side}", "DAMPED_TRACK", f"fore_{side}").track_axis = "TRACK_Y"
         _copy(rig, f"pauldron_{side}", "DAMPED_TRACK", f"fore_{side}", 0.6).track_axis = "TRACK_Y"
         # The forearm rolls so that the palm can lie on the handle.
         roll = _copy(rig, f"roll_{side}", "LOCKED_TRACK", f"help_palm_{side}")

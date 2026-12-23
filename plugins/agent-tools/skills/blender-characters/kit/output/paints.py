@@ -6,7 +6,7 @@ from contextlib import contextmanager
 import bpy
 import numpy as np
 
-from kit.body.model import SHADE
+from kit.body.model import SECOND, SHADE
 
 LAYER = "Color"
 
@@ -35,8 +35,8 @@ class Materials:
     def put_on(self, model):
         copy = _copied(model)
         mesh = copy.data
-        shade = _by_corner(mesh) ** 2.2 # vertex colours are linear
-        _color(mesh, np.column_stack([shade, shade, shade, np.ones(len(shade))]))
+        shade = _by_corner(mesh, SHADE)[:, None] ** 2.2 # vertex colours are linear
+        _color(mesh, np.column_stack([shade * self._turned(mesh), np.ones(len(shade))]))
         for slot in range(len(mesh.materials)):
             mesh.materials[slot] = self._plain(mesh.materials[slot])
         return copy
@@ -54,6 +54,12 @@ class Materials:
             bpy.data.materials.remove(plain)
             old.name = name
         self._renamed.clear()
+
+    def _turned(self, mesh):
+        """What the first colour of a stuff has to be multiplied with to become the second."""
+        stuff = _stuff_by_corner(mesh)
+        first, last = (np.maximum(np.array([material.get(paint, material["paint"]) for material in mesh.materials]), 0.02) ** 2.2 for paint in ("paint", "second_paint"))
+        return 1 + (last / first - 1)[stuff] * _by_corner(mesh, SECOND)[:, None]
 
     def _plain(self, old):
         """The exporter only understands a surface without anything clever before it."""
@@ -77,21 +83,20 @@ class Materials:
 class OneMaterial:
     """The whole figure in one draw call: colour times shade as vertex colours, for a shader that
     takes the colour from there. The alpha says what a surface is made of, if the shader knows
-    [kinds], as {stuff: alpha}. Colours are sRGB, as they were chosen. A drawn face needs a texture,
+    [kinds], as {stuff: alpha}. What shines in its own colour gets up to [shine] more alpha than its
+    kind, except for the stuffs that are [tinted] by the shader. Colours are sRGB, as they were chosen. A drawn face needs a texture,
     so with this one the shader has to lay it over the skin itself, by the first UV map."""
 
-    def __init__(self, kinds=None, other=0.0):
-        self.kinds, self.other = kinds or {}, other
+    def __init__(self, kinds=None, other=0.0, shine=0.0, tinted=("glow",)):
+        self.kinds, self.other, self.shine, self.tinted = kinds or {}, other, shine, tinted
 
     def put_on(self, model):
         copy = _copied(model)
         mesh = copy.data
-        paints = np.array([(*material["paint"], self.kinds.get(material.name, self.other)) for material in mesh.materials])
-        stuff, sizes = np.zeros(len(mesh.polygons), int), np.zeros(len(mesh.polygons), int)
-        mesh.polygons.foreach_get("material_index", stuff)
-        mesh.polygons.foreach_get("loop_total", sizes)
-        colors = paints[np.repeat(stuff, sizes)]
-        colors[:, :3] = np.clip(colors[:, :3] * _by_corner(mesh)[:, None], 0, 1)
+        stuff, turned = _stuff_by_corner(mesh), _by_corner(mesh, SECOND)[:, None]
+        first, last = (np.array([(*material.get(paint, material["paint"]), self._alpha(material, glow)) for material in mesh.materials])[stuff] for paint, glow in (("paint", "glow"), ("second_paint", "second_glow")))
+        colors = first + (last - first) * turned
+        colors[:, :3] = np.clip(colors[:, :3] * _by_corner(mesh, SHADE)[:, None], 0, 1)
         _color(mesh, self._stored(colors))
         mesh.polygons.foreach_set("material_index", np.zeros(len(mesh.polygons), int))
         while len(mesh.materials) > 1:
@@ -111,6 +116,9 @@ class OneMaterial:
     def clean_up(self):
         bpy.data.materials.remove(bpy.data.materials["figure"])
 
+    def _alpha(self, material, glow):
+        return self.kinds.get(material.name, self.other) + (0.0 if material.name in self.tinted else self.shine * material.get(glow, 0.0))
+
     def _stored(self, colors):
         return colors
 
@@ -129,11 +137,20 @@ def _copied(model):
     return copy
 
 
-def _by_corner(mesh):
-    corners, shade = np.zeros(len(mesh.loops), int), np.zeros(len(mesh.vertices))
+def _by_corner(mesh, what):
+    corners, values = np.zeros(len(mesh.loops), int), np.zeros(len(mesh.vertices))
     mesh.loops.foreach_get("vertex_index", corners)
-    mesh.attributes[SHADE].data.foreach_get("value", shade)
-    return shade[corners]
+    if what in mesh.attributes: # files from before there was a second colour have none
+        mesh.attributes[what].data.foreach_get("value", values)
+    return values[corners]
+
+
+def _stuff_by_corner(mesh):
+    """The place of its material in the mesh's list."""
+    stuff, sizes = np.zeros(len(mesh.polygons), int), np.zeros(len(mesh.polygons), int)
+    mesh.polygons.foreach_get("material_index", stuff)
+    mesh.polygons.foreach_get("loop_total", sizes)
+    return np.repeat(stuff, sizes)
 
 
 def _painted_face(mesh):

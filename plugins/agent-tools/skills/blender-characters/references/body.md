@@ -12,6 +12,30 @@ Everything is modelled on one body, 1.74 m tall, standing straight with its arms
 
 Below about 0.8 or above 1.25 for one value, look closely at the joints next to it.
 
+## The body is one skin
+
+The actual body, meaning neck, trunk, arms, hands, fingers and legs, is **one contiguous mesh with the topology of a character model**. Never build it from tubes and balls that stick into each other: a shoulder made that way looks dislocated as soon as the arm moves, hands look like cylinders, and no weights can repair it. `figure.body` makes it, and what a body of your own needs is the same:
+
+- Every point is joined to its neighbours. The skin is open only where nobody sees it: at the neck inside the head, and at the ankles inside the shoes.
+- Four-sided faces throughout, nearly all points joining four edges. The few that do not lie where a limb begins, never on a joint.
+- Loops run around each limb and lie closer together where it bends: shoulder, elbow, wrist, hip, knee, knuckles.
+- Arms and legs grow out of openings in the trunk with as many points as they have. Fingers and thumb grow out of the palm, with webs between them.
+- All faces are wound the same way. If two parts disagree, a dark seam shows where they meet.
+- A neck has a throat, muscles that run to the collarbones, and slopes into the shoulders. An arm has a deltoid, biceps and a forearm that narrows to the wrist.
+
+Clothes that lie close are the body in another stuff: `figure.body(bulk, stuff, hands, handle, ease, borders)` asks `stuff` for each `Place(part, side, degrees, along)`. Tight gloves and stockings are stuffs, `ease` gives trousers room (`legs.creased()`), `borders` puts a loop where a stuff ends. Where something always covers the body the answer is `None`, which leaves the faces out so that they cannot poke through. Leave a margin, or a hole shows in motion.
+
+What makes it bend like a body:
+
+- A raised arm lifts its collarbone by about a quarter to a third of the angle, and the collarbone takes chest and shoulder blade along. Without that the shoulder looks torn off, above all from the back.
+- Weights change over a hand's breadth around shoulders and hips, across the borders of neck, trunk and limb. `Net.spread` does that along the surface. If one part is left out, a kink shows exactly at its border.
+- Between chest and arm lies a joint that turns 0.6 as far (`pauldron`), and one that swings with the arm but does not twist (`swing`). Blending straight from still to fully raised makes the shoulder collapse.
+- What lies on top of the shoulder's joint stays with the collarbone. If it follows the arm, a raised arm presses it down into a notch.
+- At most four joints for a point. Engines drop the rest.
+- Clothes that lie close to the trunk follow `figure.on_trunk(bulk)`, the skin's own weights, or the skin comes through beside the armpit.
+
+After any change to it, look at `figure.py bends <name>`: the arm hanging, on the hip, raised to the side, overhead, ahead and behind, and the leg, from five sides. Judge the line from the neck over the shoulder into the arm, and the back. Do that with a bare body too, since clothes hide mistakes that the next outfit will show. `tests/inside_body.py` checks the mesh and the weights.
+
 ## A character script
 
 `characters/<name>.py` makes one `CHARACTER`. The template is a complete example. It has:
@@ -29,18 +53,23 @@ Below about 0.8 or above 1.25 for one value, look closely at the joints next to 
 
 | Module | Parts |
 |---|---|
-| `head` | `head`, `neck`. `placed` puts hair and jewellery, modelled around the chin, onto the head |
+| `figure` | `body`: neck, trunk, arms, hands and legs in one skin, see above. `on_trunk`: weights for what lies close to it |
+| `head` | `head`. `placed` puts hair and jewellery, modelled around the chin, onto the head |
 | `gaze` | the drawn face |
 | `hair` | `scalp`, `short`, `lock`, `ribbon`, `braided_knot`, `as_one` |
-| `hands` | `hands` (bare or gloved), `gauntlets`, `cuffs` |
-| `legs` | `trousers`, `stockings`, `leg_plates`, `boots`, `heels`, `sabatons` |
+| `hands` | `gauntlets` (plates over a fist), `cuffs` |
+| `legs` | `creased` and `Stockings` for `figure.body`, `leg_plates`, `boots`, `heels`, `sabatons` |
 | `armour` | `breastplate`, `gorget`, `pauldrons`, `elbows`, `bracers`, `sleeves` |
 | `cloth` | `jacket`, `shirt`, `sash`, `scarf`, `belt`, `skirt` (coat tails too), `tabard`, `tassets`, `cape` |
-| `robes` | `gown` (long skirt, `gown_sheet`), `mantle` (`mantle_sheet`), `wide_sleeves`, `arms`, `bodice`, `collar`, `brooch` |
+| `robes` | `gown` (long skirt, `gown_sheet`), `mantle` (`mantle_sheet`), `wide_sleeves`, `bodice` and `worn`, `collar`, `brooch` |
+| `jackets` | `slipped` (off one shoulder), `wraps` |
+| `workwear` | `bib` and `tails` of an apron, `rolled_sleeves`, `shoulder_guard` |
+| `banners` | `torn` edges, `tied` |
 | `tresses` | `strand` and `falling` for hair to the waist, on a `sheet` of joints |
 | `trinkets` | `quill`, `bow`, `key`, `chain` |
 | `books` | `tome` |
 | `weapons` | `sword`, `greatsword` |
+| `hammers` | `furnace_hammer` |
 
 ## Writing a part
 
@@ -52,7 +81,7 @@ A part is a `Piece(form, origin, follow, finish)`. `form` is a `Form` of points 
 - **Weights** are functions in `body/skin.py`. Hard plates follow one joint. Armour that lies over cloth needs the cloth's rule or it will be poked through. Several cloths over each other get the same rule.
 - Make the right side and use `pair(...)` for both.
 - Layers need 4 to 10 mm between them, or they poke through in motion. Give cloth a thickness and a rim: `wrap(..., thick, lining)`.
-- What lies under a mantle has to be slim there: `sleeves(shoulder=0.72)`, `stockings(thigh=0.5)` below a gown. Nobody sees it, and it no longer pokes through.
+- What lies under a mantle has to be slim there: `legs.Stockings(end, thigh=0.5)` below a gown. Nobody sees it, and it no longer pokes through.
 - The inside of a mantle or skirt shows in motion. Give it a colour of the dress, not a dark one, or it looks like a hole.
 - An elbow that bends 90 degrees gets thin where weights are half and half. Keep that zone narrow on the inner side. Plates hide it.
 

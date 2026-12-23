@@ -45,6 +45,9 @@ class Example(unittest.TestCase):
     def test_moves_mean_the_same_in_every_form(self):
         self.inside("inside_moves.py")
 
+    def test_the_body_is_one_skin_that_bends_well(self):
+        self.inside("inside_body.py")
+
     def test_starting_again_does_not_overwrite(self):
         self.assertIn("exists and is the source", self.figure("start", "hero", works=False))
 
