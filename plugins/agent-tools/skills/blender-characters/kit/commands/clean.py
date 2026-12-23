@@ -3,7 +3,7 @@ import bpy
 import numpy as np
 
 from kit.commands.job import READY
-from kit.moves import ends, roll, solids, steady, touch, untangle
+from kit.moves import ends, reach, roll, solids, steady, touch, untangle
 
 NEAR, TURNED = 0.08, 20.0 ## metres and degrees
 
@@ -27,6 +27,13 @@ def apart(job):
     for action in job.actions():
         untangle.Untangler(job.rig, parts, action).run(job.say)
         job.save() # so that nothing is lost if it is stopped
+
+
+def within_reach(job):
+    """Hands slow down before an arm is straight, instead of pulling at it."""
+    for action in job.actions():
+        told = [f"{side} {before * 100:.0f} and now {after * 100:.0f}" for side, (before, after) in reach.ease(job.rig, action).items()]
+        job.say(f"{action.name}: hands went beyond their reach by cm, {', '.join(told)}")
 
 
 def even(job):
