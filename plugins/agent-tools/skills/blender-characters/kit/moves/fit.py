@@ -1,6 +1,6 @@
 """Gives a move to somebody with other proportions. Turns stay as they are. Steps and the height of
 the hips go by the length of the legs, reaches by the length of the arms. What touches something in
-the world, such as a ledge, has to be looked at afterwards."""
+the world, such as a ledge or a planted weapon, has to be looked at afterwards."""
 import numpy as np
 from mathutils import Matrix, Vector
 

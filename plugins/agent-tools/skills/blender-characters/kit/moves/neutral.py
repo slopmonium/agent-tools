@@ -7,8 +7,10 @@ who it was made for, see body.body.Body, and can be left out for the standard bo
 
 "keys" are the frames that matter most and where curves get their first keys. "blows" are the
 frames a hit lands in. "stride" is the ground covered by one round of a walk or run, which is
-played on the spot. A frame holds places, each [x, y, z, qx, qy, qz, qw] in metres, Y up, looking
-along -Z with the right hand at +X. A turn is the one from rest, standing straight with arms down:
+played on the spot. "planted" are pairs of frames, from and to, in which the weapon rests on the
+ground and has to stay where it is. It can be left out. A frame holds places, each
+[x, y, z, qx, qy, qz, qw] in metres, Y up, looking along -Z with the right hand at +X. A turn is the
+one from rest, standing straight with arms down:
 
     root               turns and moves the whole body about its middle
     hips, chest, head  measured at the hips' centre, 5 cm above it, and at the top of the neck
@@ -62,9 +64,10 @@ def checked(title, move):
         if wrong:
             raise ValueError(f"{title}, frame {number}: {', '.join(wrong)} should have 7 numbers")
     last = len(move["frames"]) - 1
-    outside = [at for at in (*move.get("keys", []), *move.get("blows", [])) if not 0 <= at <= last]
+    planted = [end for ends in move.get("planted", []) for end in ends]
+    outside = [at for at in (*move.get("keys", []), *move.get("blows", []), *planted) if not 0 <= at <= last]
     if outside:
-        raise ValueError(f"{title} has {last + 1} frames, but keys or blows at {outside}")
+        raise ValueError(f"{title} has {last + 1} frames, but keys, blows or a planted weapon at {outside}")
     return {"keys": [0, last], "blows": [], "loop": False} | move | {"frames": [_whole(frame) for frame in move["frames"]]}
 
 
@@ -88,6 +91,8 @@ def at_rate(move, given, wanted):
     places = np.linspace(0, len(frames) - 1, count)
     # A blow lands on a whole frame, or its corner would be cut off.
     moved = {name: [round(at / pace) for at in move[name]] for name in ("keys", "blows")}
+    if "planted" in move:
+        moved["planted"] = [[round(end / pace) for end in ends] for ends in move["planted"]]
     for old, new in zip(move["blows"], moved["blows"]):
         places[new] = old
     return move | moved | {"frames": [_frame_at(frames, at) for at in places]}
