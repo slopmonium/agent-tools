@@ -3,7 +3,7 @@ import bpy
 import numpy as np
 
 from kit.commands.job import READY
-from kit.moves import ends, roll, solids, touch, untangle
+from kit.moves import ends, roll, solids, steady, touch, untangle
 
 NEAR, TURNED = 0.08, 20.0 ## metres and degrees
 
@@ -27,6 +27,13 @@ def apart(job):
     for action in job.actions():
         untangle.Untangler(job.rig, parts, action).run(job.say)
         job.save() # so that nothing is lost if it is stopped
+
+
+def even(job):
+    """Elbows swing evenly. A jolt is how much an elbow's way changes from one frame to the next."""
+    for action in job.actions():
+        told = [f"{side} {before * 1000:.0f} and now {after * 1000:.0f}" for side, (before, after) in steady.calm(job.rig, action).items()]
+        job.say(f"{action.name}: the worst jolt of an elbow in mm, {', '.join(told)}")
 
 
 def settle(job):

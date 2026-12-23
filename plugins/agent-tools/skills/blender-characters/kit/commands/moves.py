@@ -61,11 +61,11 @@ def _take_step(job, title, step):
     if isinstance(step, poses.Keyed):
         if READY not in bpy.data.actions:
             raise Stop(f"Key poses start from the move {READY}, which {job.name} does not have yet. Take or borrow one first.")
-        move, beyond = poses.drawn(step, read.pose(rig, READY), record.body(rig))
+        move, beyond = poses.drawn(step, read.pose(rig, READY), record.body(rig), record.weapon(rig))
     elif title not in bpy.data.actions:
         raise Stop(f"{title} changes a move that is there, but {job.name} has none of that name")
     elif isinstance(step, poses.Altered):
-        move, beyond = poses.altered(step, read.move(rig, bpy.data.actions[title]), record.body(rig))
+        move, beyond = poses.altered(step, read.move(rig, bpy.data.actions[title]), record.body(rig), record.weapon(rig))
     else:
         loops.swing(rig, bpy.data.actions[title], step)
         return

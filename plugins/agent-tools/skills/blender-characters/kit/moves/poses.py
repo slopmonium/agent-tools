@@ -70,9 +70,9 @@ MADE_OF = {
 }
 
 
-def altered(change, move, body):
+def altered(change, move, body, weapon=None):
     """[move] in the neutral format with the change, and what is beyond reach, as from drawn()."""
-    joints, last = _Joints(body), len(move["frames"]) - 1
+    joints, last = _Joints(body, weapon), len(move["frames"]) - 1
     was = [joints.described(frame) for frame in move["frames"]]
     _check(change.keys, was[0])
     at = {name: track([(key[0], _value(key[1], was[key[0]][name]), *key[2:]) for key in keys], last, move["loop"]) for name, keys in change.keys.items()}
@@ -84,10 +84,11 @@ def altered(change, move, body):
     return move | {"frames": frames}, beyond
 
 
-def drawn(keyed, ready, body):
+def drawn(keyed, ready, body, weapon=None):
     """The move in the neutral format, and how far beyond their reach hands and feet are at worst, as
-    {"hand_r": (metres, frame), ...}. [ready] is the frame of the ready pose."""
-    joints = _Joints(body)
+    {"hand_r": (metres, frame), ...}. [ready] is the frame of the ready pose. The left hand holds the
+    [weapon] too where the move says so."""
+    joints = _Joints(body, weapon)
     rest = joints.described(ready)
     _check(keyed.keys, rest)
     at = {name: track([(key[0], _value(key[1], rest[name]), *key[2:]) for key in keyed.keys.get(name, [(0, REST)])], keyed.last, keyed.loop) for name in rest}
@@ -152,7 +153,8 @@ def track(keys, last, round_and_round=False):
 class _Joints:
     """Turns what a pose says into the places of joints on one body."""
 
-    def __init__(self, body):
+    def __init__(self, body, weapon=None):
+        self.second = weapon.second if weapon else None
         places = {name: Vector(place) for name, place in body.places().items()}
         joints = body.skeleton([])
         self.waist, self.neck = places["torso"] - places["hips"], places["head"] - places["torso"]
@@ -192,8 +194,9 @@ class _Joints:
             shoulder = chest @ self.shoulder[side]
             if side == "l":
                 frame["item_l"] = listed(_place(_aimed(Vector(of["item_aim"]), Vector(of["item_flat"])), of["item"])) if frame[FREE] > 0 else frame["hand_l"]
-            far[f"hand_{side}"] = max((fist.translation - shoulder).length - self.upper - self.lower + 0.005, 0) if side == "r" or of[HOLD][0] < 0.5 else 0.0
-            frame[f"elbow_{side}"] = _middle(shoulder, fist.translation, self.upper, self.lower, Vector(of[f"elbow_{side}"]))
+            hand = fist.translation if side == "r" else self._left_hand(fist, _place(_aimed(Vector(of["aim"]), Vector(of["flat"])), of["hand"]), of[HOLD][0])
+            far[f"hand_{side}"] = max((hand - shoulder).length - self.upper - self.lower + 0.005, 0)
+            frame[f"elbow_{side}"] = _middle(shoulder, hand, self.upper, self.lower, Vector(of[f"elbow_{side}"]))
             sole = _turned(of[f"sole_{side}"])
             foot = _place(sole, Vector(of[f"ball_{side}"]) - sole @ self.ball[side])
             frame[f"foot_{side}"] = listed(foot)
@@ -202,6 +205,12 @@ class _Joints:
             toward = (hips.to_3x3() @ Vector((0, 0, -1)) + sole @ Vector((0, 0, -1))).normalized() + Vector((0, 0.15, 0))
             frame[f"knee_{side}"] = _middle(hip, foot.translation, self.thigh, self.shin, toward)
         return frame, far
+
+    def _left_hand(self, free, right, holding):
+        """Where it is, which may be on the weapon that the right hand leads."""
+        if self.second is None or holding <= 0.0:
+            return free.translation
+        return free.translation.lerp(right @ Vector((0, 0, self.second)), holding)
 
 
 def _middle(start, end, upper, lower, toward):

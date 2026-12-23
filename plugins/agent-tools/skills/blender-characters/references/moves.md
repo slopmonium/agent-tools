@@ -23,7 +23,9 @@ Hands without a weapon take the same care: `aim` is then the side of the thumb, 
 
 Weight for something heavy: sink before lifting it, go up on the toes, fall with it instead of pushing it, sit back and strain to pull it free, and be thrown back a little when it comes. Take at least a second. The head looks at the target all the time.
 
-`pose` says when a hand or foot is asked to go beyond its reach. Move the hips or the chest toward it instead of stretching.
+`pose` says when a hand or foot is asked to go beyond its reach, the second hand on a weapon included. Take that seriously: a limb out of reach goes completely straight, its hand leaves the handle, and the elbow snaps when it bends again. Move the hips or the chest toward it, or the weapon closer.
+
+Hands, feet, elbows and knees already have IK targets, and a joint that fidgets does not need more of them. Its target jumps, or the limb is almost straight, where a few millimetres of the hand are many of the elbow.
 
 Moves of a combo flow into each other: the next one begins in the pose that the one before has when it may be cut short, for every part, or something jumps.
 
@@ -40,6 +42,8 @@ The great move of a character, with a camera and effects of its own, has its own
 `Gait(stride=1.09, ...).keyed({"hand": [...], ...})` from `moves/gait.py` makes the feet, hips and chest of a walk or run, and the arms get keys that go round. A foot that carries weight moves exactly with the ground, so it cannot slide. Character is in the numbers: `bounce` and `sway` for weight, `twist` and `turn` for a stride from the hips, `lean`, `width`. For a run `stance` goes below a half, so that there is a moment in the air, `lowest` to about 0.16, and `lift` up with `highest` early.
 
 `pose` says when a leg is too short. Then make `reach` or `stride` smaller, or the hips are pulled into a crouch and a run looks like a row of lunges.
+
+A free arm swings like a pendulum, with `pendulum(...)` from `moves/pendulum.py`. With keys only where it turns around it stops dead there, twice in a round, and the whole walk seems to stutter.
 
 An arm that swings: shoulders lead, the hand comes 1 or 2 frames after the opposite foot, what it holds 3 to 5 after. The hand hangs almost at the arm's full length. If it stays at one height or the elbow is as high as the shoulder, the arm looks nailed to the body.
 
@@ -74,9 +78,10 @@ Always in this order, `ready` before all others.
 | `touch` | lists which parts go through each other, in which frames. A handful of faces in one frame of a fast blow is nothing. Skirts and capes are not counted |
 | `roll` | the weapon and fists roll the short way, and in a blow the edge leads |
 | `untangle` | moves arms and weapon apart with the smallest change that works. A few minutes for each move. It saves after every move |
+| `steady` | elbows swing evenly around the line from shoulder to hand. After `untangle`, which finds them frame by frame. It says how much the worst jolt changed. Where a fast blow got worse, leave it out |
 | `settle` | the end becomes exactly the ready pose. Moves that end elsewhere are left alone unless they are named |
 
-`untangle` may turn the weapon again, so run `roll` once more, then `touch`. If it cannot solve something, the pose is wrong: change the keys, usually by moving the hands 5 to 10 cm away from the body or turning the chest.
+`untangle` may turn the weapon again, so run `steady` and `roll` after it, then `touch`. If it cannot solve something, the pose is wrong: change the keys, usually by moving the hands 5 to 10 cm away from the body or turning the chest.
 
 If parts touch in `ready` already, change that pose or the part (a shorter pommel, a narrower cuff). Everything else inherits it.
 
@@ -85,3 +90,5 @@ Several files can be worked on at the same time, one Blender each. Use one proce
 ## Showing them
 
 `sheet` for yourself, `film` for the user, with `--pace 0.5` for blows. Name the moves in the message and ask for approval before the next step. If something is off, ask at which moment.
+
+Before looking for a stutter in the move, look for one in the film: compare how far the ground goes from frame to frame. A camera in a game that interpolates physics must not be interpolated itself (in Godot `physics_interpolation_mode` off), or every few frames it stands still when the film's rate is not that of physics.

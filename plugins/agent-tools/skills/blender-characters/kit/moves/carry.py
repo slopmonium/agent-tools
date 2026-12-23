@@ -102,11 +102,8 @@ def _channels(rig, body, weapon, frames, clearing):
             pose.move(f"ctl_knee_{side}", knee - (at[f"shin_{side}"] + Vector((0, 0, -KNEE_OUT))))
             _bend_toes(pose, side, foot, Vector(joints[f"toes_{side}"].at) - at[f"foot_{side}"])
 
-            grip = place[f"hand_{side}"]
             shoulder, elbow = arms[index][side]
-            pole = (shoulder + grip.translation) / 2 + _aside(elbow - shoulder, grip.translation - shoulder) * 0.5
-            pose.move(f"ctl_elbow_{side}", pole - (at[f"fore_{side}"] + Vector((0, 0, ELBOW_OUT))))
-            held = _moved(grip, at[f"grip_{side}"])
+            held = _moved(place[f"hand_{side}"], at[f"grip_{side}"])
             if side == "l":
                 if both < 0.999 or last_free is None:
                     last_free = held
@@ -117,6 +114,9 @@ def _channels(rig, body, weapon, frames, clearing):
                 pose.keep("ctl_hand_l", held)
             else:
                 pose.put("ctl_hand_r", held)
+            grip = held @ Matrix.Translation(at[f"grip_{side}"]) # where the hand really is, on the weapon or not
+            pole = (shoulder + grip.translation) / 2 + _aside(elbow - shoulder, grip.translation - shoulder) * 0.5
+            pose.move(f"ctl_elbow_{side}", pole - (at[f"fore_{side}"] + Vector((0, 0, ELBOW_OUT))))
             fist = reader[side].hold(shoulder, elbow, grip.translation, -grip.to_3x3().col[2])
             pose.turn(f"ctl_grip_{side}", _about(fist, at[f"grip_{side}"], Vector()))
             _raise_shoulder(pose, side, sign, chest.inverted() @ (grip.translation - shoulder), chest.inverted() @ (elbow - shoulder).normalized())
