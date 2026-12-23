@@ -45,6 +45,8 @@ var moves := FigureMoves.new(figure)                      # blows_of("slash"), p
 - A hit pause of 0.05 to 0.1 seconds, with cloth and camera shake going on, does more for a blow than another pose.
 - Draw the trace of a swing from the tip's real path around the blow, never from a direction chosen by hand.
 
+A burst needs a camera scene and effects on the clock of the ability: bursts.md.
+
 ## Unity and Unreal
 
 Not tried. The `.glb` follows the standard, and `joints=HUMANOID` gives names that Unity's Humanoid recognises. The rules for light in look.md hold in any engine.

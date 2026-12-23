@@ -1,6 +1,6 @@
 ---
 name: blender-characters
-description: Make stylised (anime, cel-shaded) game characters in Blender from scripts - model, skeleton, cloth, moves and glTF export - or convert characters built in code or drawn in reference pictures. Use when asked for a new character model, to rebuild a code-built figure as a real model, to model a character after a drawing, to make or fix character animations (clipping weapons, spinning swords, stiff blows), or to give one character's moves to another.
+description: Make stylised (anime, cel-shaded) game characters in Blender from scripts - model, skeleton, cloth, moves and glTF export - or convert characters built in code or drawn in reference pictures. Use when asked for a new character model, to rebuild a code-built figure as a real model, to model a character after a drawing, to make or fix character animations (clipping weapons, spinning swords, stiff blows), to stage a burst or ultimate with camera and effects, or to give one character's moves to another.
 ---
 
 # Characters in Blender
@@ -30,6 +30,7 @@ Settle with the user, as each of these is dear to change later: who the characte
 | Shape, face, hair, colours, light | `references/look.md` |
 | Writing parts and proportions | `references/body.md` |
 | Making, borrowing and cleaning moves | `references/moves.md` |
+| An ultimate with its own camera and effects | `references/bursts.md` |
 | From a drawing, or from figures built in code | `references/converting.md` |
 | Getting it to look and move right in the engine | `references/engines.md` |
 
@@ -50,6 +51,7 @@ Settle with the user, as each of these is dear to change later: who the characte
 - **Do not animate cloth and hair.** They get joints here and swing by themselves in the engine.
 - **Moves carried over from an old figure keep its stiffness.** They are a good way to get everything running, then every move wants key poses of its own. Ask the user which ones.
 - **Skin takes no shadow map** of its own body, and the face is lit with bent normals. Nothing else does as much for the anime look.
+- **Weight is pacing.** Stillness, a fast blow, and one long recovery. Larger poses do not help a move that is even from beginning to end.
 - **Change one thing at a time** and keep the old picture, so that the user can compare before and after.
 
 ## Tests
