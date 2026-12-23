@@ -41,34 +41,37 @@ def give(job):
 
 
 def pose(job):
-    """From key poses and loops in the character's own script."""
+    """From key poses and loops in the character's own script. A list is done one after another, such
+    as a pose and then the breathing in it."""
     all_moves = job.place.moves(job.name)
     unknown = set(job.moves) - set(all_moves)
     if unknown or not all_moves:
         raise Stop(f"characters/{job.name}_moves.py has {', '.join(all_moves) or 'no moves'}")
-    chosen = {title: all_moves[title] for title in job.moves or all_moves}
+    # The ready pose first, because the others start from it.
+    titles = sorted(job.moves or all_moves, key=lambda title: title != READY)
+    for title in titles:
+        steps = all_moves[title]
+        for step in steps if isinstance(steps, (list, tuple)) else [steps]:
+            _take_step(job, title, step)
+    _done(job, titles)
+
+
+def _take_step(job, title, step):
     rig = job.rig
-    for title, move in chosen.items():
-        if not isinstance(move, poses.Keyed) and title not in bpy.data.actions:
-            raise Stop(f"{title} changes a move that is there, but {job.name} has none of that name")
-    if any(isinstance(move, poses.Keyed) for move in chosen.values()):
+    if isinstance(step, poses.Keyed):
         if READY not in bpy.data.actions:
             raise Stop(f"Key poses start from the move {READY}, which {job.name} does not have yet. Take or borrow one first.")
-        ready, drawn = read.pose(rig, READY), {}
-        for title, move in chosen.items():
-            if isinstance(move, poses.Keyed):
-                drawn[title], beyond = poses.drawn(move, ready, record.body(rig))
-                _warn(job, title, beyond)
-        # What key poses say is what is wanted. Untangle moves only what touches.
-        carry.carry(rig, drawn, clear=False)
-    for title, move in chosen.items():
-        if isinstance(move, poses.Altered):
-            changed, beyond = poses.altered(move, read.move(rig, bpy.data.actions[title]), record.body(rig))
-            _warn(job, title, beyond)
-            carry.carry(rig, {title: changed}, clear=False)
-        elif isinstance(move, loops.Loop):
-            loops.swing(rig, bpy.data.actions[title], move)
-    _done(job, chosen)
+        move, beyond = poses.drawn(step, read.pose(rig, READY), record.body(rig))
+    elif title not in bpy.data.actions:
+        raise Stop(f"{title} changes a move that is there, but {job.name} has none of that name")
+    elif isinstance(step, poses.Altered):
+        move, beyond = poses.altered(step, read.move(rig, bpy.data.actions[title]), record.body(rig))
+    else:
+        loops.swing(rig, bpy.data.actions[title], step)
+        return
+    _warn(job, title, beyond)
+    # What key poses say is what is wanted. Untangle moves only what touches.
+    carry.carry(rig, {title: move}, clear=False)
 
 
 def _warn(job, title, beyond):

@@ -88,7 +88,7 @@ class Body:
         grip = wrist - standard.PALM * self.hand
         old = standard.origins(1.0)
         old_top, old_elbow, old_wrist, old_grip = old["arm_r"][1], old["fore_r"][1], old["fore_r"][1] - standard.FOREARM, old["grip_r"][1]
-        part, _, side = joint.partition("_")
+        part, side = (joint.split("_") + [""])[:2]
         if joint[-1].isdigit():
             parent = parents[part]
             if parent == "head":

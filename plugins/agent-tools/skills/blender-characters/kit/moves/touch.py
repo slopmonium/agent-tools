@@ -43,15 +43,16 @@ def _parts(rig, model):
     result = {}
     for face in model.data.polygons:
         bone = owner[face.vertices[0]]
-        first, _, rest = bone.partition("_")
-        if bone not in hanging:
-            result.setdefault(f"{PARTS.get(first, first)} {rest}".strip(), []).append(tuple(face.vertices))
+        if bone not in hanging: # what a hand holds may have joints of its own, such as item_l_right
+            first, side = (bone.split("_") + [""])[:2]
+            result.setdefault(f"{PARTS.get(first, first)} {side}".strip(), []).append(tuple(face.vertices))
     return result
 
 
 def _pairs():
     middle = ("trunk", "head")
     result = [("weapon r", part) for part in (*middle, *(f"{part} {side}" for part in ("upper arm", "forearm", "pauldron", "thigh", "shin") for side in "lr"))]
+    result += [("weapon l", part) for part in (*middle, "forearm l", *(f"{part} {side}" for part in ("upper arm", "pauldron", "thigh", "shin") for side in "lr"), "forearm r", "hand r")]
     for own, other in (("l", "r"), ("r", "l")):
         for part in (f"forearm {own}", f"hand {own}"):
             result += [(part, thing) for thing in (*middle, f"upper arm {other}", f"pauldron {other}")]

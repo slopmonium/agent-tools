@@ -130,16 +130,17 @@ def _sole(foot, b):
     return sole
 
 
-def stockings(bulk, right, left=None, bare="skin", top="under"):
+def stockings(bulk, right, left=None, bare="skin", top="under", thigh=1.0):
     """Legs in stockings of any height, with short trousers above them. Each side is given as
-    (height below the hip where it ends, what it is made of, its border), or None for a bare leg."""
+    (height below the hip where it ends, what it is made of, its border), or None for a bare leg. A [thigh] below 1 leaves room
+    under a long dress."""
     result = []
     for sign, worn in ((1, right), (-1, left or right)):
-        result.append(_stocking(bulk, worn, bare, top) if sign > 0 else _stocking(bulk, worn, bare, top).mirrored())
+        result.append(_stocking(bulk, worn, bare, top, thigh) if sign > 0 else _stocking(bulk, worn, bare, top, thigh).mirrored())
     return result
 
 
-def _stocking(bulk, worn, bare, top):
+def _stocking(bulk, worn, bare, top, thigh):
     b = bulk
     end, stuff, border = worn or (-2.0, bare, bare)
     rows = Profile([
@@ -149,6 +150,8 @@ def _stocking(bulk, worn, bare, top):
 
     def surface(degrees, height):
         width, depth, back = rows(height)
+        slim = 1 - (1 - thigh) * np.clip((height + 0.42) / 0.20, 0, 1)
+        width, depth = width * slim, depth * slim
         knee = 0.004 * bump(degrees, 0, 30) * bump(height, -0.445, 0.030)
         # A tight border presses a little into the thigh.
         tight = 0.0022 * bump(height, end + 0.004, 0.010) * -1 + 0.0022 * bump(height, end + 0.026, 0.012) + np.where(height < end, 0.0012, 0.0)

@@ -4,7 +4,7 @@ the world, such as a ledge, has to be looked at afterwards."""
 import numpy as np
 from mathutils import Matrix, Vector
 
-from kit.moves.neutral import HOLD, listed, placed
+from kit.moves.neutral import HOLD, NUMBERS, listed, places
 
 
 def fit(move, old, new):
@@ -31,7 +31,7 @@ class _Offsets:
 
 
 def _frame(frame, old, new, legs, arms):
-    at = {name: placed(value) for name, value in frame.items() if name != HOLD}
+    at = places(frame)
     result = {name: place.copy() for name, place in at.items()}
     for name in ("root", "hips"):
         result[name].translation = at[name].translation * legs
@@ -39,7 +39,7 @@ def _frame(frame, old, new, legs, arms):
     result["head"].translation = result["chest"] @ new.neck + (at["head"].translation - at["chest"] @ old.neck) * legs
     for side in "lr":
         was, now = at["chest"] @ old.shoulder[side], result["chest"] @ new.shoulder[side]
-        for name in (f"hand_{side}", f"elbow_{side}"):
+        for name in (f"hand_{side}", f"elbow_{side}", *(("item_l",) if side == "l" else ())):
             result[name].translation = now + (at[name].translation - was) * arms
         was, now = at["hips"] @ old.hip[side], result["hips"] @ new.hip[side]
         result[f"foot_{side}"].translation = new.foot[side] + (at[f"foot_{side}"].translation - old.foot[side]) * legs
@@ -48,4 +48,4 @@ def _frame(frame, old, new, legs, arms):
         along = at["hand_r"].inverted() @ at["hand_l"]
         share = frame[HOLD]
         result["hand_l"].translation = result["hand_l"].translation.lerp((result["hand_r"] @ along).translation, share)
-    return {name: listed(place) for name, place in result.items()} | {HOLD: frame[HOLD]}
+    return {name: listed(place) for name, place in result.items()} | {name: frame[name] for name in NUMBERS}

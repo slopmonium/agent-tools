@@ -5,9 +5,10 @@ from mathutils import Matrix, Vector
 
 from kit.axes import BACK, TURN
 from kit.body import standard
+from kit.moves import fingers
 from kit.moves.carry import BLOW
-from kit.moves.neutral import HOLD, listed
-from kit.rig import record
+from kit.moves.neutral import FREE, HOLD, PAGES, SHUT, listed
+from kit.rig import controls, record
 from kit.rig.controls import BOTH
 
 ## Neutral name: the bone that says how it is turned, and where it is measured from at rest.
@@ -39,6 +40,10 @@ def pose(rig, title="ready"):
     return move(rig, bpy.data.actions[title])["frames"][0]
 
 
+def _item(rig, control, origin):
+    return listed(BACK @ control.matrix @ rig.data.bones[controls.ITEM].matrix_local.inverted() @ TURN @ Matrix.Translation(origin))
+
+
 def _frame(rig, at):
     result = {}
     for name, (bone, origin) in CARRIERS.items():
@@ -47,4 +52,10 @@ def _frame(rig, at):
         for _sign, side in standard.SIDES:
             result[f"{name}_{side}"] = [*(BACK @ rig.pose.bones[f"{bone}_{side}"].head), 0.0, 0.0, 0.0, 1.0]
     result[HOLD] = float(rig.pose.bones["ctl_hand_l"][BOTH])
+    for sign, side in standard.SIDES:
+        result[f"curl_{side}"] = fingers.curl(rig, sign, side)
+    item = rig.pose.bones.get(controls.ITEM)
+    for name, noted in ((FREE, controls.FREE), (PAGES, controls.PAGES), (SHUT, controls.SHUT)):
+        result[name] = float(item[noted]) if item else 0.0
+    result["item_l"] = _item(rig, item, at["grip_l"]) if item and result[FREE] > 0 else result["hand_l"]
     return result

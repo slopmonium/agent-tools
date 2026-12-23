@@ -1,4 +1,5 @@
-"""What a Blender file knows about its character: proportions and weapon. Tools that open a file
+"""What a Blender file knows about its character: proportions, hands, weapon and
+companion. Tools that open a file
 read it from there and need no script."""
 import json
 from dataclasses import asdict
@@ -6,13 +7,14 @@ from dataclasses import asdict
 import bpy
 
 from kit.body.body import Body
+from kit.body.companion import Companion
 from kit.body.weapon import Weapon
 
 KEY = "figure"
 
 
-def write(rig, body, weapon):
-    rig[KEY] = json.dumps({"body": asdict(body), "weapon": weapon and asdict(weapon)})
+def write(rig, body, weapon, companion=None, open_hands=False):
+    rig[KEY] = json.dumps({"body": asdict(body), "weapon": weapon and asdict(weapon), "companion": companion and asdict(companion), "open_hands": open_hands})
 
 
 def body(rig):
@@ -23,6 +25,16 @@ def weapon(rig):
     """None for empty hands."""
     known = json.loads(rig[KEY])["weapon"]
     return known and Weapon(**known)
+
+
+def companion(rig):
+    """None for most."""
+    known = json.loads(rig[KEY]).get("companion")
+    return known and Companion(**known)
+
+
+def open_hands(rig):
+    return json.loads(rig[KEY]).get("open_hands", False)
 
 
 def rig():

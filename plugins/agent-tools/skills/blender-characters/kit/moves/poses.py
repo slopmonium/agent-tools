@@ -13,6 +13,10 @@ the ready pose, by(x, y, z) is that much away from it. Parts left out stay at re
     hand, aim, flat         place of the right fist, where what it holds points, and where its flat looks
     left, left_aim, left_flat   the same for the left hand while it is free
     hold                    1 while the left hand holds the weapon too
+    curl, left_curl         1 for a fist, 0 for an open hand at ease, below 0 stretched
+    free                    1 while the thing of the left hand floats, 0 while it is in the hand
+    item, item_aim, item_flat   where it floats, and how it is turned
+    pages, shut             how many of its leaves are turned, and how far it is closed, 0 to 1
     ball_l, ball_r          place of the ball of the foot, which a foot turns on
     sole_l, sole_r          degrees, as above. -50 about X stands on the toes
     elbow_l, elbow_r        directions the elbows point to"""
@@ -21,7 +25,7 @@ from dataclasses import dataclass, field
 import numpy as np
 from mathutils import Matrix, Vector
 
-from kit.moves.neutral import HOLD, listed, placed
+from kit.moves.neutral import FREE, HOLD, PAGES, SHUT, listed, places
 
 REST, HIT = None, "hit"
 SHARP = 1.6 ## how much faster than the average of its way a part arrives at a HIT
@@ -59,6 +63,7 @@ TRUNK = {"hips", "pelvis", "chest"}
 MADE_OF = {
     "hips": TRUNK, "chest": TRUNK, "head": TRUNK | {"head"}, HOLD: {HOLD},
     "hand_r": {"hand", "aim", "flat"}, "elbow_r": TRUNK | {"hand", "elbow_r"}, "hand_l": {"left", "left_aim", "left_flat"}, "elbow_l": TRUNK | {"left", "elbow_l"},
+    "curl_r": {"curl"}, "curl_l": {"left_curl"}, FREE: {FREE}, PAGES: {PAGES}, SHUT: {SHUT}, "item_l": {"item", "item_aim", "item_flat", "left", "left_aim", "left_flat"},
     **{f"foot_{side}": {f"ball_{side}", f"sole_{side}"} for side in "lr"}, **{f"knee_{side}": TRUNK | {f"ball_{side}", f"sole_{side}"} for side in "lr"},
 }
 
@@ -158,8 +163,11 @@ class _Joints:
 
     def described(self, frame):
         """A frame in the words of a pose."""
-        at = {name: placed(value) for name, value in frame.items() if name != HOLD}
-        result = {"hips": at["hips"].translation[:], "pelvis": _degrees(at["hips"]), "chest": _degrees(at["chest"]), "head": _degrees(at["head"]), HOLD: (frame[HOLD],)}
+        at = places(frame)
+        result = {"hips": at["hips"].translation[:], "pelvis": _degrees(at["hips"]), "chest": _degrees(at["chest"]), "head": _degrees(at["head"]), HOLD: (frame[HOLD],),
+                  "curl": (frame["curl_r"],), "left_curl": (frame["curl_l"],), FREE: (frame[FREE],), PAGES: (frame[PAGES],), SHUT: (frame[SHUT],)}
+        item = at["item_l"]
+        result |= {"item": item.translation[:], "item_aim": (-item.to_3x3().col[2])[:], "item_flat": item.to_3x3().col[1][:]}
         for side, prefix in (("r", ""), ("l", "left_")):
             fist = at[f"hand_{side}"]
             result |= {"hand" if side == "r" else "left": fist.translation[:], f"{prefix}aim": (-fist.to_3x3().col[2])[:], f"{prefix}flat": fist.to_3x3().col[1][:]}
@@ -173,12 +181,15 @@ class _Joints:
         hips = _place(_turned(of["pelvis"]), of["hips"])
         chest = _place(_turned(of["chest"]), hips @ self.waist)
         head = _place(_turned(of["head"]), chest @ self.neck)
-        frame = {"root": ready["root"], "hips": listed(hips), "chest": listed(chest), "head": listed(head), HOLD: float(of[HOLD][0])}
+        frame = {"root": ready["root"], "hips": listed(hips), "chest": listed(chest), "head": listed(head), HOLD: float(of[HOLD][0]),
+                 "curl_r": float(of["curl"][0]), "curl_l": float(of["left_curl"][0]), FREE: float(of[FREE][0]), PAGES: float(of[PAGES][0]), SHUT: float(of[SHUT][0])}
         far = {}
         for side, name, prefix in (("r", "hand", ""), ("l", "left", "left_")):
             fist = _place(_aimed(Vector(of[f"{prefix}aim"]), Vector(of[f"{prefix}flat"])), of[name])
             frame[f"hand_{side}"] = listed(fist)
             shoulder = chest @ self.shoulder[side]
+            if side == "l":
+                frame["item_l"] = listed(_place(_aimed(Vector(of["item_aim"]), Vector(of["item_flat"])), of["item"])) if frame[FREE] > 0 else frame["hand_l"]
             far[f"hand_{side}"] = max((fist.translation - shoulder).length - self.upper - self.lower + 0.005, 0) if side == "r" or of[HOLD][0] < 0.5 else 0.0
             frame[f"elbow_{side}"] = _middle(shoulder, fist.translation, self.upper, self.lower, Vector(of[f"elbow_{side}"]))
             sole = _turned(of[f"sole_{side}"])

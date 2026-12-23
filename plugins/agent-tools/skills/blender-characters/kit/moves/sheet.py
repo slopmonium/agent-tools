@@ -5,7 +5,7 @@ import numpy as np
 
 from kit.moves import curves
 from kit.moves.carry import BLOW
-from kit.rig.controls import BOTH
+from kit.rig.controls import HOLDERS, path as where
 
 PLACE, ANGLE = 0.0015, 0.004 ## how far curves may be off: metres, and about half a degree
 
@@ -29,7 +29,7 @@ class Sheet:
         result = []
         for path in self._values:
             bone, kind = path[len('pose.bones["'):].split('"]', 1)
-            result.append((bone, BOTH if kind == f'["{BOTH}"]' else kind.strip(".")))
+            result.append((bone, kind.strip('.[]"')))
         return result
 
     def __len__(self):
@@ -43,10 +43,11 @@ class Sheet:
         """Puts the skeleton into a frame. The action must not be playing meanwhile."""
         for path, values in self._values.items():
             value = values[row]
-            if path.endswith(f'"]["{BOTH}"]'):
-                self.rig.pose.bones["ctl_hand_l"][BOTH] = float(value[0])
+            bone, kind = path[len('pose.bones["'):].split('"]', 1)
+            kind = kind.strip('.[]"')
+            if kind in HOLDERS:
+                self.rig.pose.bones[bone][kind] = float(value[0])
             else:
-                bone, kind = path[len('pose.bones["'):].split('"].')
                 setattr(self.rig.pose.bones[bone], kind, value)
 
     def write(self, bone, kind):
@@ -67,7 +68,7 @@ class Sheet:
 
     @staticmethod
     def path(bone, kind):
-        return f'pose.bones["{bone}"]' + (f'["{BOTH}"]' if kind == BOTH else f".{kind}")
+        return where(bone, kind)
 
 
 class at_rest:

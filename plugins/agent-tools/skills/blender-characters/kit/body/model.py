@@ -14,13 +14,14 @@ FACE_SIZE = 0.17
 FACE = "face"
 NO_FACE = (-1.0, 2.0)
 SHADE = "shade"
+LIMBS = {"arm": ("arm", "fore", "roll", "hand", "fingers", "tips", "thumb", "pauldron", "shoulder"), "leg": ("leg", "shin", "foot", "toes")}
 
 
 def build(title, pieces, body, sheets, palette, picture=None):
     """[pieces] are modelled on the standard body and take the shape of this one. [picture] are the
     rows of colours of a drawn face, which then lies on the skin of pieces that are marked for it."""
     origins = standard.origins(body.bulk)
-    points, faces, stuff, shade, normals, groups, face_points = [], [], [], [], [], {}, []
+    points, faces, stuff, shade, normals, groups, face_points, carried = [], [], [], [], [], {}, [], []
     for piece in pieces:
         form, first = piece.form, len(np.concatenate(points)) if points else 0
         on_standard = form.points + np.array(origins[piece.origin])
@@ -31,6 +32,7 @@ def build(title, pieces, body, sheets, palette, picture=None):
         faces += [tuple(first + i for i in face) for face in form.faces]
         stuff += _with_face(form) if piece.face and picture is not None else form.stuff
         shade.append(form.shade)
+        carried.append(np.full(len(form.points), _carrier(weights)))
         normals.append(leaning(form, corner_normals(shaped, piece.finish, piece.normals), piece.rounded))
         face_points.append(form.points if piece.face else np.full((len(form.points), 3), np.nan))
         for joint, share in weights.items():
@@ -40,7 +42,7 @@ def build(title, pieces, body, sheets, palette, picture=None):
     at_points = np.zeros_like(points)
     np.add.at(at_points, corners, normals)
     at_points /= np.maximum(np.linalg.norm(at_points, axis=1, keepdims=True), 1e-9)
-    open_ = creases(points, at_points, faces)
+    open_ = _open(points, at_points, faces, np.concatenate(carried))
     open_[~np.isnan(face_points[:, 0])] = 1.0 # a face stays clean
     shade = shade * (0.62 + 0.38 * np.clip(open_ * 1.15, 0, 1))
 
@@ -70,6 +72,32 @@ def build(title, pieces, body, sheets, palette, picture=None):
             for index in np.flatnonzero(share > 0.004):
                 group.add([int(first + index)], float(share[index]), "REPLACE")
     return model
+
+
+def _carrier(weights):
+    """What a piece moves with: a limb, a sheet of cloth or hair, what is in a hand, or the trunk."""
+    sheets = [name for name in weights if name[-1].isdigit()] # a mantle hangs from the arms, but swings
+    if sheets:
+        return sheets[0].partition("_")[0]
+    joint = max(weights, key=lambda name: weights[name].sum())
+    part, _, rest = joint.partition("_")
+    if part == "item":
+        return joint
+    limb = next((limb for limb, parts in LIMBS.items() if part in parts), None)
+    return f"{limb}_{rest}" if limb else "trunk"
+
+
+def _open(points, normals, faces, carried):
+    """Only what moves together darkens each other. An arm that hangs beside the hip while the
+    figure is modelled would leave its shadow there for good."""
+    result = np.ones(len(points))
+    for carrier in np.unique(carried):
+        own = np.flatnonzero(carried == carrier)
+        number = np.full(len(points), -1)
+        number[own] = np.arange(len(own))
+        near = [tuple(int(number[i]) for i in face) for face in faces if number[face[0]] >= 0]
+        result[own] = creases(points[own], normals[own], near)
+    return result
 
 
 def _with_face(form):

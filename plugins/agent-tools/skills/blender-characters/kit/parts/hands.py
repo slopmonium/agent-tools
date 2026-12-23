@@ -1,12 +1,12 @@
-"""Hands closed around a handle, in the coordinates of the forearm. The handle runs along Z
-where the arm ends, with the thumb toward -Z."""
+"""Hands in the coordinates of the forearm: closed around a handle that runs along Z where the arm
+ends, with the thumb toward -Z, or open and at ease, for those who hold no weapon."""
 import numpy as np
 
 from kit.shapes.form import Form, Profile, around, curve, sweep
 from kit.shapes.patch import Pattern, wrap
 from kit.body.standard import FOREARM, PALM, SHOULDER
 from kit.shapes.piece import Piece, pair
-from kit.body.skin import HAND, ROLL, THUMB, finger
+from kit.body.skin import HAND, OPEN_FINGER, ROLL, THUMB, finger
 
 GRIP = np.array([0.0, -FOREARM - PALM, 0.0])
 SIX = [(np.cos(a), np.sin(a)) for a in np.linspace(0, 2 * np.pi, 7, endpoint=False)]
@@ -26,6 +26,25 @@ def gauntlets(bulk, handle=0.018):
     for z, size in FINGERS:
         plates.merge(_knuckle(z, size, handle))
     return pair(*_fist(bulk, "leather", handle), Piece(_back(), "fore_r", HAND, "plate"), Piece(plates, "fore_r", finger(SHOULDER * bulk), "plate"))
+
+
+def open_hands(bulk, stuff="skin"):
+    """Slender, with fingers a little bent. Say open_hands=True in the character."""
+    fingers = Form()
+    for index, (z, size) in enumerate(FINGERS):
+        fingers.merge(_open_finger(z * 0.90, (0.93, 1.06, 1.0, 0.80)[index], size * 0.90, (0.0, 0.002, 0.006, 0.011)[index], stuff, 1.0 - 0.05 * (index % 2)))
+    thumb = curve([(-0.002, -0.238, -0.016), (-0.014, -0.256, -0.036), (-0.020, -0.280, -0.047), (-0.022, -0.302, -0.050), (-0.020, -0.316, -0.049)], 9)
+    thumb = sweep(thumb, np.array([0.005, 0.0115, 0.0122, 0.0112, 0.0102, 0.0104, 0.0094, 0.0072, 0.002]), stuff, (-1, 0, -0.5), 0.92, SIX)
+    palm = curve([(0.0, -0.212, 0.0), (0.003, -0.235, 0.0), (0.011, -0.262, 0.0), (0.014, -0.284, 0.0), (0.014, -0.296, 0.0)], 7)
+    palm = sweep(palm, [0.020, 0.0235, 0.028, 0.033, 0.036, 0.034, 0.024], stuff, (1, 0, 0), 0.38, SIX)
+    return pair(Piece(palm, "fore_r", HAND), Piece(thumb, "fore_r", THUMB), Piece(fingers, "fore_r", OPEN_FINGER))
+
+
+def _open_finger(z, long, size, bent, stuff, shade):
+    """From the knuckle to the tip. [bent] is how far the tip comes in further than on the others."""
+    path = curve([GRIP + np.array(at) for at in ((0.012, 0.022, z * 0.96), (0.0165, 0.004, z), (0.0150, 0.004 - 0.034 * long, z * 1.03), (0.0065 - bent * 0.4, 0.004 - 0.059 * long, z * 1.02), (-0.0050 - bent, 0.004 - 0.078 * long, z))], 10)
+    widths = 0.0098 * size * np.interp(np.linspace(0, 9, 10), np.arange(10), [0.6, 1.0, 1.02, 0.94, 1.0, 0.92, 0.94, 0.86, 0.70, 0.25])
+    return sweep(path, widths, stuff, (0, 0, 1), 1.0, SIX, shade)
 
 
 def cuffs(bulk, stuff="leather", border="trim"):

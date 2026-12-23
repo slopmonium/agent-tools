@@ -14,6 +14,10 @@ class Character:
     sheets: list = field(default_factory=list)
     ## None for empty hands.
     weapon: object = None
+    ## A book or the like on the left palm, which can leave it. See body/companion.py.
+    companion: object = None
+    ## Whether hands are modelled open, by hands.open_hands. Otherwise they are fists around a handle.
+    open_hands: bool = False
     ## None if the game draws the face, or there is none.
     face: object = None
     ## Moves that only follow another: {title: (the other, the frame it is cut at)}.

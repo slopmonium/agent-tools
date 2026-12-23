@@ -8,10 +8,11 @@ from mathutils import Matrix, Quaternion, Vector
 
 from kit.axes import BACK, TURN
 from kit.body import standard
+from kit.body.companion import AXIS
 from kit.body.weapon import Weapon
-from kit.moves import blade, curves, elbows
-from kit.moves.neutral import HOLD, between, blend, listed, placed
-from kit.rig import record
+from kit.moves import blade, curves, elbows, fingers
+from kit.moves.neutral import FREE, HOLD, PAGES, SHUT, between, blend, listed, placed, places
+from kit.rig import controls, record
 from kit.rig.controls import BOTH, ELBOW_OUT, KNEE_OUT
 
 PLACE, ANGLE = 0.006, 0.012 ## how far curves may be off: metres, and about two degrees
@@ -64,8 +65,7 @@ def _write(action, channels, keys):
         # Even what stays at rest gets a key, or it would keep what another action did.
         still = np.abs(values - values[0]).max() < 1e-4
         chosen = [0] if still else curves.fit(values, keys, ANGLE if kind == "rotation_quaternion" else PLACE)
-        path = f'pose.bones["{bone}"]' + (f'["{BOTH}"]' if kind == BOTH else f".{kind}")
-        curves.write(action, path, bone, values, chosen)
+        curves.write(action, controls.path(bone, kind), bone, values, chosen)
 
 
 def _channels(rig, body, weapon, frames, clearing):
@@ -75,9 +75,9 @@ def _channels(rig, body, weapon, frames, clearing):
     waist, neck, middle = Vector(joints["waist"].at), Vector(joints["neck"].at), Vector((0, body.middle, 0))
     result, reader = {}, {side: _Hand(sign) for sign, side in standard.SIDES}
     last_free, second_hand = None, Vector((0, 0, (weapon or Weapon()).second))
-    arms = _arms(body, weapon, frames, clearing)
+    arms, companion = _arms(body, weapon, frames, clearing), record.companion(rig)
     for index, frame in enumerate(frames):
-        place = {name: placed(value) for name, value in frame.items() if name != HOLD}
+        place = places(frame)
         for _sign, side in standard.SIDES:
             place[f"hand_{side}"].translation += arms[index]["shift"]
         both = frame[HOLD]
@@ -120,8 +120,20 @@ def _channels(rig, body, weapon, frames, clearing):
             fist = reader[side].hold(shoulder, elbow, grip.translation, -grip.to_3x3().col[2])
             pose.turn(f"ctl_grip_{side}", _about(fist, at[f"grip_{side}"], Vector()))
             _raise_shoulder(pose, side, sign, chest.inverted() @ (grip.translation - shoulder))
-            _open(pose, side, sign, 1 - both if side == "l" else 0.0)
+            for joint, degrees in fingers.bends(rig, frame[f"curl_{side}"]).items():
+                pose.bend(f"{joint}_{side}", (0, 0, 1), degrees * sign)
+        if companion:
+            _carry_companion(pose, companion, place, frame, at["grip_l"])
     return result
+
+
+def _carry_companion(pose, companion, place, frame, grip):
+    """In the hand its control goes along unseen, so that it leaves from there."""
+    pose.put(controls.ITEM, _moved(place["item_l"] if frame[FREE] > 0.001 else place["hand_l"], grip))
+    for noted, name in ((controls.FREE, FREE), (controls.PAGES, PAGES), (controls.SHUT, SHUT)):
+        pose.note(controls.ITEM, noted, (frame[name],))
+    for name, degrees in companion.turned(frame[PAGES], frame[SHUT]).items():
+        pose.bend(name, AXIS, degrees)
 
 
 def _begin_from(move, start):
@@ -146,7 +158,7 @@ def _lead_weapon_around(frames, body, weapon):
 
 
 def _bodies(body, frames):
-    return [blade.stand_ins(body, {name: np.array(placed(value)) for name, value in frame.items() if name != HOLD}) for frame in frames]
+    return [blade.stand_ins(body, {name: np.array(place) for name, place in places(frame).items()}) for frame in frames]
 
 
 def _arms(body, weapon, frames, clearing):
@@ -262,10 +274,3 @@ def _raise_shoulder(pose, side, sign, reach):
     up, forward = 24 * _smooth(-0.15, 0.55, reach.y), 16 * _smooth(0.15, 0.6, -reach.z) - 10 * _smooth(0.1, 0.5, reach.z)
     turn = Quaternion((0, 0, 1), np.radians(up * sign)) @ Quaternion((0, 1, 0), np.radians(forward * sign))
     pose.bend(f"shoulder_{side}", turn.axis, np.degrees(turn.angle))
-
-
-def _open(pose, side, sign, share):
-    """A hand that holds nothing is relaxed."""
-    for joint, degrees in (("fingers", 48), ("tips", 62)):
-        pose.bend(f"{joint}_{side}", (0, 0, 1), degrees * sign * share)
-    pose.bend(f"thumb_{side}", (0, 0, 1), -28 * sign * share)

@@ -15,11 +15,11 @@ def _constant(value):
 
 
 def gown_sheet(bulk, length=1.0, title="skirt"):
-    """Joints that swing a long skirt. [length] 1 ends at the calves. Two columns hang right before
-    the legs, so that a game that keeps joints out of the legs keeps the cloth out too."""
+    """Joints that swing a long skirt. [length] 1 ends at the calves. Two columns hang where raised
+    knees come, so that a game that keeps joints out of the legs keeps the cloth out too."""
     b = bulk
     rows = [(0.02, 0.130 * b, 0.108 * b, 0.0), (-0.20, 0.172 * b, 0.156 * b, 0.0), (-0.45, 0.215 * b, 0.212 * b, 0.015), (-0.72, 0.262 * b, 0.268 * b, 0.040)]
-    return Sheet(title, "hips", [22.5, 67.5, 112.5, 157.5, 202.5, 247.5, 292.5, 337.5], [(HIP_HEIGHT + 0.02 + (height - 0.02) * length, *rest) for height, *rest in rows], True)
+    return Sheet(title, "hips", [14.0, 54.0, 102.0, 152.0, 208.0, 258.0, 306.0, 346.0], [(HIP_HEIGHT + 0.02 + (height - 0.02) * length, *rest) for height, *rest in rows], True)
 
 
 def gown(bulk, sheet, hem, start=0.0, end=360.0, stuff="cloth", inside="lining", border="trim", band=None, folds=11, out=0.0, flare=1.0, thick=0.006, seed=0.0):
@@ -103,9 +103,9 @@ def _on_shoulders(sheet):
     def weigh(points):
         result = hang(points)
         angle = np.degrees(np.arctan2(points[:, 0], -points[:, 2]))
-        aside = smooth(38, 72, np.abs(angle)) * (1 - smooth(112, 146, np.abs(angle)))
+        aside = smooth(24, 82, np.abs(angle)) * (1 - smooth(122, 156, np.abs(angle)))
         out = smooth(0.085, 0.165, np.abs(points[:, 0]))
-        share = aside * out * np.interp(points[:, 1], [top - 0.32, top - 0.16, top], [0.45, 0.80, 0.85])
+        share = aside * out * np.interp(points[:, 1], [top - 0.32, top - 0.16, top], [0.74, 0.86, 0.88])
         lower = smooth(top - 0.05, top - 0.20, points[:, 1])
         result = {joint: weight * (1 - share) for joint, weight in result.items()}
         for side, here in (("r", angle > 0), ("l", angle <= 0)):

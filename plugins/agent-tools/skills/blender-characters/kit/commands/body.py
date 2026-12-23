@@ -44,9 +44,12 @@ def _build(job):
     bpy.ops.wm.read_factory_settings(use_empty=True)
     picture = character.face and gaze.draw(character.face, character.palette["skin"].color, job.face_size)
     figure = model.build(job.name.capitalize(), character.pieces(), character.body, character.sheets, character.palette, picture)
-    rig = armature.build("Rig", character.body.skeleton(character.sheets), figure)
-    record.write(rig, character.body, character.weapon)
-    controls.add(rig, character.body, character.weapon.second if character.weapon else 0.0)
+    joints = character.body.skeleton(character.sheets)
+    if character.companion:
+        joints |= character.companion.joints(joints)
+    rig = armature.build("Rig", joints, figure)
+    record.write(rig, character.body, character.weapon, character.companion, character.open_hands)
+    controls.add(rig, character.body, character.weapon.second if character.weapon else 0.0, character.companion)
     rig.show_in_front = True
     return rig
 
