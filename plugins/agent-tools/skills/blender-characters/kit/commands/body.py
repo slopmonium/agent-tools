@@ -4,6 +4,7 @@ import bpy
 from kit.body import model
 from kit.commands.job import READY, Stop
 from kit.commands.moves import hand_over
+from kit.face import mesh as face
 from kit.moves import neutral
 from kit.parts import gaze
 from kit.rig import armature, controls, record
@@ -48,6 +49,8 @@ def _build(job):
     if character.companion:
         joints |= character.companion.joints(joints)
     rig = armature.build("Rig", joints, figure)
+    if character.modelled_face:
+        armature.hang(face.build(f"{figure.name}_face", character.modelled_face, character.body), rig)
     record.write(rig, character.body, character.weapon, character.companion, character.open_hands)
     controls.add(rig, character.body, character.weapon.second if character.weapon else 0.0, character.companion)
     rig.show_in_front = True

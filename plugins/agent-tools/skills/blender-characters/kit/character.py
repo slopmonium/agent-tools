@@ -20,5 +20,7 @@ class Character:
     open_hands: bool = False
     ## None if the game draws the face, or there is none.
     face: object = None
+    ## A face.look.FaceLook if the face is modelled, with expressions. pieces() then leaves out head.head().
+    modelled_face: object = None
     ## Moves that only follow another: {title: (the other, the frame it is cut at)}.
     follow_ups: dict = field(default_factory=dict)

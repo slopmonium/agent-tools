@@ -43,4 +43,9 @@ def rig():
 
 
 def model(rig):
-    return next(thing for thing in rig.children if thing.type == "MESH")
+    return next(thing for thing in rig.children if thing.type == "MESH" and not thing.data.shape_keys)
+
+
+def face(rig):
+    """The modelled face, or None. It is the one mesh with expressions."""
+    return next((thing for thing in rig.children if thing.type == "MESH" and thing.data.shape_keys), None)

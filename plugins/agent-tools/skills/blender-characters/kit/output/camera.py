@@ -6,6 +6,7 @@ import bpy
 import numpy as np
 from mathutils import Vector
 
+from kit.output.paints import Painted
 from kit.rig import record
 
 FAR = 8.0
@@ -20,7 +21,11 @@ class Camera:
         """[metres] is how much of the world fits into the height, [middle] the height above the
         floor in the middle of the picture."""
         self.rig, self.scene = record.rig(), bpy.context.scene
-        self.model = record.model(self.rig)
+        shown, self.face = [record.model(self.rig)], record.face(self.rig)
+        if self.face: # its colours are painted on its points, so the body needs the same to be shown
+            paint = Painted()
+            shown = [paint.put_on(shown[0]), paint.put_on_face(self.face)]
+            self.face = shown[1]
         self.middle = middle
         data = bpy.data.cameras.new("preview")
         data.type, data.clip_end = "ORTHO", FAR * 2
@@ -34,10 +39,10 @@ class Camera:
         self.scene.view_settings.view_transform = "Standard"
         self.scene.display.render_aa = "8"
         look = self.scene.display.shading
-        look.light, look.color_type, look.show_object_outline, look.show_shadows, look.show_cavity = "FLAT", "TEXTURE", outline, False, False
+        look.light, look.color_type, look.show_object_outline, look.show_shadows, look.show_cavity = "FLAT", "VERTEX" if self.face else "TEXTURE", outline, False, False
         look.object_outline_color = (0.10, 0.09, 0.16)
         for thing in bpy.data.objects:
-            thing.hide_render = thing != self.model
+            thing.hide_render = thing not in shown
 
     def light(self, on):
         """Shades by direction instead of showing plain colours."""
@@ -45,6 +50,11 @@ class Camera:
         look.light = "STUDIO" if on else "FLAT"
         if on:
             look.studio_light = "outdoor.sl"
+
+    def close_on(self, bone, metres):
+        """[metres] of the world fit into the height, around the middle of a bone."""
+        self.camera.data.ortho_scale = metres
+        self.middle = (bone.head_local.z + bone.tail_local.z) / 2
 
     def take(self, degrees, up=0.0):
         """From a number of degrees around the figure, or one of VIEWS."""

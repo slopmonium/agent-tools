@@ -1,5 +1,5 @@
 """Writes the figure in the open file as glTF: one skeleton, one mesh on it and an animation for
-each move. What a game has to know about moves goes along as "moves" in the extras of the skeleton's
+each move. A modelled face is a second mesh, with its expressions as morph targets. What a game has to know about moves goes along as "moves" in the extras of the skeleton's
 node: "blows" in seconds, "stride" in metres, "loop"."""
 import math
 import os
@@ -23,19 +23,20 @@ def export(path, paint, front="+Z", names=None):
     os.makedirs(os.path.dirname(os.path.abspath(path)), exist_ok=True)
     was = rig.rotation_euler.z
     own = {name: rig[name] for name in rig.keys()} # what the file knows for itself is of no use to a game
-    with painted(paint, record.model(rig)) as copy:
+    with painted(paint, record.model(rig), record.face(rig)) as copies:
         rig[MOVES] = _about_moves()
         for name in own:
             del rig[name]
         rig.rotation_euler.z = FRONTS[front]
         bpy.ops.object.select_all(action="DESELECT")
         rig.select_set(True)
-        copy.select_set(True)
+        for copy in copies:
+            copy.select_set(True)
         try:
             bpy.ops.export_scene.gltf(filepath=os.path.abspath(path), **_known({
                 "export_format": "GLB", "use_selection": True, "export_yup": True, "export_def_bones": True, "export_extras": True,
                 "export_animation_mode": "ACTIONS", "export_force_sampling": True, "export_optimize_animation_size": True, "export_anim_single_armature": True,
-                "export_colors": True, "export_vertex_color": "ACTIVE", "export_morph": False, "export_cameras": False, "export_lights": False}))
+                "export_colors": True, "export_vertex_color": "ACTIVE", "export_morph": True, "export_morph_normal": False, "export_morph_animation": False, "export_cameras": False, "export_lights": False}))
         finally:
             rig.rotation_euler.z = was
             del rig[MOVES]
