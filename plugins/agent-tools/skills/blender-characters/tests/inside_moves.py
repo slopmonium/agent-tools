@@ -75,7 +75,7 @@ class Moves(unittest.TestCase):
             self.assertLess(places_differ(move["frames"][0], move["frames"][-1])[0], 1e-6)
 
     def test_a_hit_arrives_fast_and_stops_dead(self):
-        track = poses._track([(0, (0.0,)), (10, (1.0,), poses.HIT), (20, (1.0,))], 20)[:, 0]
+        track = poses.track([(0, (0.0,)), (10, (1.0,), poses.HIT), (20, (1.0,))], 20)[:, 0]
         self.assertGreater(track[10] - track[9], 0.12)
         self.assertAlmostEqual(track[12], 1.0)
         self.assertLessEqual(track.max(), 1.0 + 1e-9)

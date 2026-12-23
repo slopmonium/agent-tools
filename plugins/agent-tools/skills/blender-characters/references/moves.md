@@ -43,6 +43,18 @@ The great move of a character, with a camera and effects of its own, has its own
 
 An arm that swings: shoulders lead, the hand comes 1 or 2 frames after the opposite foot, what it holds 3 to 5 after. The hand hangs almost at the arm's full length. If it stays at one height or the elbow is as high as the shoulder, the arm looks nailed to the body.
 
+## Spins and somersaults
+
+Two keys on a circle are joined the short way, through the body, and a full turn looks to the figure like none at all. `kit.moves.turning` turns a few keys into one for each frame:
+
+- `circling(keys)` takes a hand, a foot or a direction around the figure: frame, degrees to the left, how far out, how high.
+- `tumbling(parts, hips, pitch, standing)` takes parts keyed as if the body stayed upright and turns them about the hips. Key the pose of a high jump first, then turn it.
+- `turned_on(degrees, over, around)` is the ready pose after full turns. End the move with it, or it unwinds at the end.
+
+A spin needs steps: a foot that turns more than about 90 degrees on the spot has to be lifted. A move that ends turned hands its last pose on to the next one, so begin the next blow of a combo from the same constants.
+
+Cloth is what goes wrong first in a somersault. A skirt that is held up only right on top of the thigh slips off beside it when the figure lands, and then hangs through the leg. In the game measure how much of the cloth is inside the legs, for each move, and compare settings with that before filming.
+
 ## Loops
 
 `breathing()` and `drifting()` in `moves/loops.py` turn a still pose into one that lives. A figure that stands perfectly still looks broken, one that sways more than a centimetre looks drunk.

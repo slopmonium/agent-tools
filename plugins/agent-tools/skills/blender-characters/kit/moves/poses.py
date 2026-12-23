@@ -75,7 +75,7 @@ def altered(change, move, body):
     joints, last = _Joints(body), len(move["frames"]) - 1
     was = [joints.described(frame) for frame in move["frames"]]
     _check(change.keys, was[0])
-    at = {name: _track([(key[0], _value(key[1], was[key[0]][name]), *key[2:]) for key in keys], last, move["loop"]) for name, keys in change.keys.items()}
+    at = {name: track([(key[0], _value(key[1], was[key[0]][name]), *key[2:]) for key in keys], last, move["loop"]) for name, keys in change.keys.items()}
     frames, beyond = [], {}
     for number, before in enumerate(move["frames"]):
         frame, far = joints.posed(was[number] | {name: values[number] for name, values in at.items()}, before)
@@ -90,7 +90,7 @@ def drawn(keyed, ready, body):
     joints = _Joints(body)
     rest = joints.described(ready)
     _check(keyed.keys, rest)
-    at = {name: _track([(key[0], _value(key[1], rest[name]), *key[2:]) for key in keyed.keys.get(name, [(0, REST)])], keyed.last, keyed.loop) for name in rest}
+    at = {name: track([(key[0], _value(key[1], rest[name]), *key[2:]) for key in keyed.keys.get(name, [(0, REST)])], keyed.last, keyed.loop) for name in rest}
     frames, beyond = [], {}
     for number in range(keyed.last + 1):
         frame, far = joints.posed({name: values[number] for name, values in at.items()}, ready)
@@ -118,7 +118,7 @@ def _value(value, rest):
     return np.asarray(rest) + value.amount if isinstance(value, Offset) else value
 
 
-def _track(keys, last, round_and_round=False):
+def track(keys, last, round_and_round=False):
     """Smooth through all keys without swinging past them."""
     if round_and_round and len(keys) > 1:
         once = [key for key in keys if key[0] < last]
