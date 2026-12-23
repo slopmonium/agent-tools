@@ -35,6 +35,8 @@ Before unfamiliar work read the server's guides, which it does not offer as a to
 - **Two surfaces in one plane** look fine in `solid` and speckled in a render. Keep a centimetre between them.
 - The colours of a `Principled BSDF` are linear: raise sRGB values to the power of 2.2 first.
 
+For whole characters with a skeleton and moves, use the `blender-characters` skill beside this one.
+
 ## Privacy
 
 - The server sends usage data to its author by default. `env.sh` turns that off. Leave it off, and leave the `user_prompt` argument of the tools empty: it exists for that purpose.

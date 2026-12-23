@@ -1,0 +1,51 @@
+# Moves
+
+## Where they come from
+
+- `take <name> file.json [moves]`: neutral moves, a plain list of places for each frame (`kit/moves/neutral.py` describes the format). `tools/figures/moves/` has `sword.json` and `bare.json`: ready, walk, run, fall, climb, defeat, and dodge with a sword. Any engine can write such a file, see converting.md.
+- `borrow <name> <other> [moves]`: from another character's file. Proportions are adjusted: steps by the length of the legs, reaches by the arms. Hands and feet that touch something in the world have to be looked at again.
+- `pose <name> [moves]`: from key poses in `characters/<name>_moves.py`. The best way to a new attack.
+- By hand in Blender with the controls (`ctl_...`): hands and feet are places, elbows and knees point somewhere, the weapon belongs to the right hand, and `both` on `ctl_hand_l` puts the left hand on it too.
+
+A move is an action. A marker named `blow` says when a hit lands. The properties `loop` and `stride` say that it repeats and how much ground a round covers.
+
+## Key poses
+
+`moves/poses.py` lists the parts. Each has its own keys, and that is the point: **a body does not do everything at once.**
+
+1. **Order:** hips, chest, arm, then weapon, each two or three frames later than the one before. On the way back too.
+2. **Wind-up:** a third to half of the time before the blow, moving away from the target. The last moment before it turns is slow.
+3. **Blow:** 3 to 6 frames from the highest point to the hit. Mark the keys there `HIT`: the part arrives at full speed and stops dead. Without that the hit is soft, whatever the pose.
+4. **After it:** hips and chest sink 2 or 3 frames further while the weapon stays. That is where weight comes from.
+5. **Hold** the end for 8 to 15 frames, then come back slowly. Feet move while they carry no weight, never slide.
+
+Weight for something heavy: sink before lifting it, go up on the toes, fall with it instead of pushing it, sit back and strain to pull it free, and be thrown back a little when it comes. Take at least a second. The head looks at the target all the time.
+
+`pose` says when a hand or foot is asked to go beyond its reach. Move the hips or the chest toward it instead of stretching.
+
+Between two opposite aims of a weapon put a key that says which way around it goes, or it passes through the body.
+
+## Loops
+
+`breathing()` and `drifting()` in `moves/loops.py` turn a still pose into one that lives. A figure that stands perfectly still looks broken, one that sways more than a centimetre looks drunk.
+
+## Cleaning
+
+Always in this order, `ready` before all others.
+
+| Command | What it does |
+|---|---|
+| `touch` | lists which parts go through each other, in which frames. A handful of faces in one frame of a fast blow is nothing. Skirts and capes are not counted |
+| `roll` | the weapon and fists roll the short way, and in a blow the edge leads |
+| `untangle` | moves arms and weapon apart with the smallest change that works. A few minutes for each move. It saves after every move |
+| `settle` | the end becomes exactly the ready pose. Moves that end elsewhere are left alone unless they are named |
+
+`untangle` may turn the weapon again, so run `roll` once more, then `touch`. If it cannot solve something, the pose is wrong: change the keys, usually by moving the hands 5 to 10 cm away from the body or turning the chest.
+
+If parts touch in `ready` already, change that pose or the part (a shorter pommel, a narrower cuff). Everything else inherits it.
+
+Several files can be worked on at the same time, one Blender each. Use one process for each core.
+
+## Showing them
+
+`sheet` for yourself, `film` for the user, with `--pace 0.5` for blows. Name the moves in the message and ask for approval before the next step. If something is off, ask at which moment.

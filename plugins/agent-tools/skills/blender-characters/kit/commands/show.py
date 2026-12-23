@@ -1,0 +1,31 @@
+"""Pictures to judge a figure by."""
+import bpy
+from PIL import Image
+
+from kit.output import camera, preview, stance
+from kit.reference import compare as comparing
+from kit.reference import drawing
+
+
+def look(job):
+    move = job.move or ("ready" if "ready" in bpy.data.actions else None)
+    job.say(preview.look(job.picture("look.png"), tuple(job.views), move, job.size))
+
+
+def sheet(job):
+    job.say(preview.moves(job.picture("moves.png"), [action.name for action in job.actions()], job.count, tuple(job.views), job.size))
+
+
+def film(job):
+    job.say(preview.film(job.picture("moves.gif"), [action.name for action in job.actions()], tuple(job.views), job.size, pace=job.pace))
+
+
+def compare(job):
+    """With a reference picture, standing as it was modelled."""
+    tall = stance.height(job.rig)
+    eye = camera.Camera(1200, 1200, tall * 1.4, tall * 0.55, outline=False)
+    stance.stand(job.rig, job.arms, job.legs, job.weapon)
+    picture, agreement, differences = comparing.compare(drawing.load(job.drawing, job.box), eye.take(job.view))
+    path = job.picture(f"compare_{job.view}.png")
+    Image.fromarray(picture).save(path)
+    job.say(f"{path}\n{comparing.said(agreement, differences)}")

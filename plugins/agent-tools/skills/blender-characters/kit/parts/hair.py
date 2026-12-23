@@ -1,0 +1,93 @@
+"""Hair in locks over a combed scalp. In chin coordinates, like the head."""
+import numpy as np
+
+from kit.shapes.form import LOCK, RIBBON, Form, ball, curve, sweep, unit
+from kit.shapes.patch import Pattern, wrap
+
+MIDDLE = np.array([0.0, 0.118, 0.006])
+ROUND = np.array([0.0965, 0.124, 0.110])
+
+
+def on_head(degrees, height, out=0.0):
+    """A place on the hair, by degrees around from the front and height above the chin.
+    Below the ears it hangs straight down."""
+    up = np.clip((height - MIDDLE[1]) / ROUND[1], -1, 1)
+    level = np.sqrt(max(1 - up * up, 0)) if up > 0 else 1.0
+    angle = np.radians(degrees)
+    return np.array([np.sin(angle) * (ROUND[0] * level + out), height + out * max(up, 0) * 0.5, MIDDLE[2] - np.cos(angle) * (ROUND[2] * level + out)])
+
+
+def away(point):
+    """Away from the middle of the head, for the flat side of a lock."""
+    return unit((point - MIDDLE) * (1, 0.8, 1))
+
+
+def as_one(points):
+    """Directions of the whole head of hair at some places, as if it had no locks. What hangs
+    below hardly looks down."""
+    way = (points - MIDDLE) / ROUND**2
+    way[way[:, 1] < 0, 1] *= 0.35
+    return unit(way)
+
+
+def lock(places, width, stuff="hair", depth=0.42, steps=8, shade=1.0, start=0.55, full=0.35, sharp=0.75):
+    """One lock through places on the head: degrees, height, distance. It is widest [full] of
+    the way along."""
+    path = curve([on_head(*place) for place in places], steps)
+    along = np.linspace(0, 1, steps)
+    taper = np.where(along < full, start + (1 - start) * np.sin(along / full * np.pi / 2), np.maximum(1 - ((along - full) / (1 - full)) ** 1.7, 0) ** sharp)
+    # Darker where it grows and lighter toward the tip.
+    shades = np.repeat(shade * np.interp(along[1:-1], [0, 0.5, 1], [0.90, 1.0, 1.06]), len(LOCK))
+    return sweep(path, width * taper, stuff, away, depth, LOCK, np.concatenate([shades, [shade * 0.9, shade * 1.06]]))
+
+
+def scalp(hairline, knot, reach=0.92, columns=72, rows=9):
+    """Hair combed from the hairline, given as (degrees, height), to a knot."""
+    knot = unit((np.asarray(knot, float) - MIDDLE) / ROUND)
+    around, heights = np.array(hairline).T
+
+    def surface(degrees, along):
+        turned = np.abs((degrees + 180) % 360 - 180)
+        up = np.clip((np.interp(turned, around, heights) - MIDDLE[1]) / ROUND[1], -1, 1)
+        level, angle = np.sqrt(1 - up * up), np.radians(degrees)
+        root = np.stack([np.sin(angle) * level, up, -np.cos(angle) * level], axis=-1)
+        gap = np.arccos(np.clip(root @ knot, -1, 1))[:, None]
+        t = along[:, None]
+        at = (np.sin((1 - t) * gap) * root + np.sin(t * gap) * knot) / np.sin(gap)
+        column = np.rint(degrees / 360 * columns).astype(int)
+        strands = np.where(column % 2 == 0, 1.0, 0.0) * 0.0035 * np.sqrt(np.sin(np.pi * np.clip(along, 0.02, 1)))
+        return MIDDLE + at * (ROUND + 0.002 + strands[:, None])
+    us = np.linspace(-180, 180, columns + 1)
+    form = wrap(Pattern(us, np.linspace(0, reach, rows), "hair"), surface)
+    # The grooves between the strands are darker.
+    form.shade = np.tile(np.where(np.arange(columns + 1) % 2 == 0, 1.0, 0.80), rows)
+    return form
+
+
+def short(hairline, whorl=(0.012, 0.232, 0.030)):
+    """The base of short hair: combed from the crown of the head to the hairline."""
+    return scalp(hairline, whorl, reach=0.97)
+
+
+def braided_knot(at, facing, around=0.031, thick=0.016, strand=0.0145, turns=5):
+    """A braid coiled into a bun."""
+    facing = unit(np.asarray(facing, float))
+    side = unit(np.cross((0, 1, 0), facing))
+    up = np.cross(facing, side)
+    form = Form()
+    steps = 33
+    for index in range(3):
+        angle = np.linspace(0, 2 * np.pi, steps, endpoint=False)
+        twist = angle * turns + 2 * np.pi * index / 3
+        ring = np.cos(angle)[:, None] * side + np.sin(angle)[:, None] * up
+        path = np.asarray(at) + ring * (around + np.cos(twist) * thick * 0.62)[:, None] + facing * (np.sin(twist) * thick)[:, None]
+        form.merge(sweep(path, strand, "hair", facing, 0.8, shade=(1.0, 0.88, 1.10)[index], section=[(np.cos(a), np.sin(a)) for a in np.linspace(0, 2 * np.pi, 6, endpoint=False)], loop=True))
+    middle = ball(0.022, "hair", columns=8, rows=5, shade=0.9)
+    return form.merge(middle.moved(by=np.asarray(at) + facing * 0.004))
+
+
+def ribbon(path, width, stuff, outward, shade=1.0, steps=9, thick=0.12):
+    path = curve(path, steps)
+    widths = np.full(steps, float(width))
+    widths[0] *= 0.5
+    return sweep(path, widths, stuff, outward, thick, RIBBON, shade)

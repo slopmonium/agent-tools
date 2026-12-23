@@ -1,0 +1,184 @@
+"""Moves described by key poses, each part of the body on its own timing.
+
+    Keyed(100, blows=[24], keys={
+        "hips": [(0, REST), (18, (0.02, 1.05, 0.02)), (24, (0, 0.65, -0.15), HIT), (100, REST)],
+        "chest": [(0, REST), (19, (20, -6, 0)), (24, (-20, 0, 0), HIT), (100, REST)], ...})
+
+A key is a frame, a value and maybe HIT: the part arrives there at full speed and stops dead.
+Everything else runs smoothly through its keys and never swings past them. REST is how it is in
+the ready pose, by(x, y, z) is that much away from it. Parts left out stay at rest.
+
+    hips                    place of the hips' centre, in metres, Y up, forward is -Z
+    pelvis, chest, head     degrees about X (positive leans back), Y (positive turns to the left), Z
+    hand, aim, flat         place of the right fist, where what it holds points, and where its flat looks
+    left, left_aim, left_flat   the same for the left hand while it is free
+    hold                    1 while the left hand holds the weapon too
+    ball_l, ball_r          place of the ball of the foot, which a foot turns on
+    sole_l, sole_r          degrees, as above. -50 about X stands on the toes
+    elbow_l, elbow_r        directions the elbows point to"""
+from dataclasses import dataclass, field
+
+import numpy as np
+from mathutils import Matrix, Vector
+
+from kit.moves.neutral import HOLD, listed, placed
+
+REST, HIT = None, "hit"
+SHARP = 1.6 ## how much faster than the average of its way a part arrives at a HIT
+
+
+@dataclass(frozen=True)
+class Offset:
+    amount: tuple
+
+
+def by(x, y, z):
+    return Offset((x, y, z))
+
+
+@dataclass
+class Keyed:
+    last: int
+    keys: dict
+    blows: list = field(default_factory=list)
+    loop: bool = False
+    ## The frames curves get their first keys at. By default those of the hips.
+    main: list = None
+
+
+def drawn(keyed, ready, body):
+    """The move in the neutral format, and how far beyond their reach hands and feet are at worst, as
+    {"hand_r": (metres, frame), ...}. [ready] is the frame of the ready pose."""
+    joints = _Joints(body)
+    rest = joints.described(ready)
+    unknown = set(keyed.keys) - set(rest)
+    if unknown:
+        raise ValueError(f"No part is called {', '.join(sorted(unknown))}. There are {', '.join(rest)}")
+    at = {name: _track([(key[0], _value(key[1], rest[name]), *key[2:]) for key in keyed.keys.get(name, [(0, REST)])], keyed.last) for name in rest}
+    frames, beyond = [], {}
+    for number in range(keyed.last + 1):
+        frame, far = joints.posed({name: values[number] for name, values in at.items()}, ready)
+        frames.append(frame)
+        for name, distance in far.items():
+            if distance > beyond.get(name, (0.0, 0))[0]:
+                beyond[name] = distance, number
+    keys = keyed.main or sorted({key[0] for key in keyed.keys.get("hips", [(0,)])} | {0, keyed.last, *keyed.blows})
+    return {"frames": frames, "keys": keys, "blows": keyed.blows, "loop": keyed.loop}, beyond
+
+
+def _value(value, rest):
+    if value is REST:
+        return rest
+    return np.asarray(rest) + value.amount if isinstance(value, Offset) else value
+
+
+def _track(keys, last):
+    """Smooth through all keys without swinging past them."""
+    frames = np.array([key[0] for key in keys], float)
+    values = np.array([np.atleast_1d(key[1]) for key in keys], float)
+    if len(keys) == 1:
+        return np.repeat(values, last + 1, axis=0)
+    gaps = np.diff(frames)[:, None]
+    slopes = np.diff(values, axis=0) / gaps
+    into = np.zeros_like(values)
+    for i in range(1, len(keys) - 1):
+        a, b = slopes[i - 1], slopes[i]
+        one, two = 2 * gaps[i] + gaps[i - 1], gaps[i] + 2 * gaps[i - 1]
+        same = a * b > 1e-12
+        into[i] = np.where(same, (one + two) / (one / np.where(same, a, 1) + two / np.where(same, b, 1)), 0)
+    out = into.copy()
+    for i, key in enumerate(keys):
+        if HIT in key[2:] and i > 0:
+            into[i], out[i] = slopes[i - 1] * SHARP, 0
+    result = np.empty((last + 1, values.shape[1]))
+    for frame in range(last + 1):
+        i = min(max(int(np.searchsorted(frames, frame, side="right")) - 1, 0), len(keys) - 2)
+        gap = gaps[i, 0]
+        t = min(max((frame - frames[i]) / gap, 0), 1)
+        result[frame] = ((2 * t**3 - 3 * t * t + 1) * values[i] + (t**3 - 2 * t * t + t) * gap * out[i]
+                         + (3 * t * t - 2 * t**3) * values[i + 1] + (t**3 - t * t) * gap * into[i + 1])
+    return result
+
+
+class _Joints:
+    """Turns what a pose says into the places of joints on one body."""
+
+    def __init__(self, body):
+        places = {name: Vector(place) for name, place in body.places().items()}
+        joints = body.skeleton([])
+        self.waist, self.neck = places["torso"] - places["hips"], places["head"] - places["torso"]
+        self.shoulder = {side: places[f"arm_{side}"] - places["torso"] for side in "lr"}
+        self.hip = {side: places[f"leg_{side}"] - places["hips"] for side in "lr"}
+        self.ball = {side: Vector(joints[f"toes_{side}"].at) - places[f"foot_{side}"] for side in "lr"}
+        self.upper, fore, palm = body.arm
+        self.lower = fore + palm
+        self.thigh, self.shin = body.leg
+
+    def described(self, frame):
+        """A frame in the words of a pose."""
+        at = {name: placed(value) for name, value in frame.items() if name != HOLD}
+        result = {"hips": at["hips"].translation[:], "pelvis": _degrees(at["hips"]), "chest": _degrees(at["chest"]), "head": _degrees(at["head"]), HOLD: (frame[HOLD],)}
+        for side, prefix in (("r", ""), ("l", "left_")):
+            fist = at[f"hand_{side}"]
+            result |= {"hand" if side == "r" else "left": fist.translation[:], f"{prefix}aim": (-fist.to_3x3().col[2])[:], f"{prefix}flat": fist.to_3x3().col[1][:]}
+            shoulder = at["chest"] @ self.shoulder[side]
+            result[f"elbow_{side}"] = _aside(at[f"elbow_{side}"].translation - shoulder, fist.translation - shoulder)[:]
+            result[f"ball_{side}"] = (at[f"foot_{side}"] @ self.ball[side])[:]
+            result[f"sole_{side}"] = _degrees(at[f"foot_{side}"])
+        return result
+
+    def posed(self, of, ready):
+        hips = _place(_turned(of["pelvis"]), of["hips"])
+        chest = _place(_turned(of["chest"]), hips @ self.waist)
+        head = _place(_turned(of["head"]), chest @ self.neck)
+        frame = {"root": ready["root"], "hips": listed(hips), "chest": listed(chest), "head": listed(head), HOLD: float(of[HOLD][0])}
+        far = {}
+        for side, name, prefix in (("r", "hand", ""), ("l", "left", "left_")):
+            fist = _place(_aimed(Vector(of[f"{prefix}aim"]), Vector(of[f"{prefix}flat"])), of[name])
+            frame[f"hand_{side}"] = listed(fist)
+            shoulder = chest @ self.shoulder[side]
+            far[f"hand_{side}"] = max((fist.translation - shoulder).length - self.upper - self.lower + 0.005, 0) if side == "r" or of[HOLD][0] < 0.5 else 0.0
+            frame[f"elbow_{side}"] = _middle(shoulder, fist.translation, self.upper, self.lower, Vector(of[f"elbow_{side}"]))
+            sole = _turned(of[f"sole_{side}"])
+            foot = _place(sole, Vector(of[f"ball_{side}"]) - sole @ self.ball[side])
+            frame[f"foot_{side}"] = listed(foot)
+            hip = hips @ self.hip[side]
+            far[f"foot_{side}"] = max((foot.translation - hip).length - self.thigh - self.shin + 0.002, 0)
+            toward = (hips.to_3x3() @ Vector((0, 0, -1)) + sole @ Vector((0, 0, -1))).normalized() + Vector((0, 0.15, 0))
+            frame[f"knee_{side}"] = _middle(hip, foot.translation, self.thigh, self.shin, toward)
+        return frame, far
+
+
+def _middle(start, end, upper, lower, toward):
+    """Where a limb of two parts bends."""
+    line = end - start
+    length = min(line.length, upper + lower - 0.001)
+    along = (upper**2 + length**2 - lower**2) / (2 * length)
+    return [*(start + line.normalized() * along + _aside(toward, line) * max(upper**2 - along**2, 0) ** 0.5), 0.0, 0.0, 0.0, 1.0]
+
+
+def _aside(direction, line):
+    line = line.normalized()
+    return (direction - line * direction.dot(line)).normalized()
+
+
+def _aimed(aim, flat):
+    aim = aim.normalized()
+    flat = _aside(flat, aim)
+    return Matrix((flat.cross(-aim), flat, -aim)).transposed()
+
+
+def _turned(degrees):
+    """About Y, then X, then Z."""
+    x, y, z = np.radians(degrees)
+    return Matrix.Rotation(y, 3, "Y") @ Matrix.Rotation(x, 3, "X") @ Matrix.Rotation(z, 3, "Z")
+
+
+def _degrees(place):
+    # The one of the two answers that has no needless half turns.
+    x, y, z = place.to_3x3().to_euler("ZXY")
+    return tuple(np.degrees((x, y, z)))
+
+
+def _place(basis, at):
+    return Matrix.Translation(at) @ basis.to_4x4()

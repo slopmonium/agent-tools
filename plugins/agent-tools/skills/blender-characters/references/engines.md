@@ -1,0 +1,49 @@
+# In the engine
+
+## What the file holds
+
+- One mesh on one skeleton, bones named like the joints, cloth joints `title_column_row`. `item_r` is what the weapon hangs on.
+- An animation for each move. The extras of the node above the skeleton hold `moves`: `blows` in seconds, `stride` in metres, `loop`.
+- With `Materials`: one material for each stuff by name, the drawn face as the texture of `face`, and the painted shade as vertex colour, which has to be multiplied with the colour.
+
+Look at the file in the engine after every change of materials or bones. Colours and normals come out differently than in Blender.
+
+## Godot
+
+`scaffold.py --godot src/figures` writes six files, tried with Godot 4.8 in the Compatibility renderer. Cloth needs 4.4 or newer. They belong to the project afterwards.
+
+```gdscript
+var figure: Node3D = preload("res://assets/figures/mira.glb").instantiate()
+add_child(figure)
+var paint := FigureLook.paint(figure)                     # cel shading and ink lines
+var skeleton: Skeleton3D = figure.find_children("*", "Skeleton3D")[0]
+skeleton.add_child(FigureSway.new(skeleton, [FigureFabric.cape(), FigureFabric.skirt()], 0.95, 0.97))
+var moves := FigureMoves.new(figure)                      # blows_of("slash"), pace_for("run", speed)
+```
+
+- Export with `front="-Z"`, or turn the figure half round: Godot's nodes look along -Z, glTF along +Z.
+- With a sun of energy 1 the lit colours are those of the palette. Brighter suns push skin into white or orange. The shader leaves ambient light out, because its shade stands for that: Compatibility adds a sun that casts shadows after gamma correction, so that even a little ambient light would bleach the figures there. A place with darker or coloured shade sets `shade` and `skin_shade`.
+- Set `sunlit` on the materials from one ray from the chest to the sun, and let it change over 0.15 seconds.
+- Many figures at once: `OneMaterial` and one shader make each a single draw call instead of twelve. In a browser every kind of material also costs shader programs that compile at the start.
+- Compatibility and Forward+ add light differently, and the sun may need another energy in each. Look at both if the game ships both.
+- `get_bone_global_pose` answers with its first result for the rest of the frame. Tools and tests that pose a skeleton several times in a frame have to multiply the local poses themselves.
+- SpringBoneSimulator3D applies stiffness, drag and gravity once per frame, whatever its length. `FigureSway` corrects that.
+
+## Cloth
+
+- **A capsule pushes to its nearest side.** After a violent move a cape slips past a narrow capsule around the body and stays in front of it. Hold it with thick bars that lie across the back, hips and legs, and limit how high it can go at the shoulders. Test it: after each move the middle of the cape has to be behind the chest or the hips.
+- Layers over each other need different thickness, or the skirt pokes through the cape.
+- Heavy, slow cloth: low stiffness, high gravity. A skirt needs three times the stiffness of a cape.
+- A figure that is moved far in one frame has to `reset()` its simulation.
+
+## Playing moves
+
+- **Fit blows, not lengths.** Stretch the time before the blow so that it lands when the game says so. Clip and ability should not differ by more than a third, or it looks hurried.
+- Crossfade 0.1 seconds into an attack, 0.2 out of it. Blend the hand of a two-edged sword to whichever half turn is closer.
+- Walks and runs go by the ground covered (`stride`), so that feet do not slide.
+- A hit pause of 0.05 to 0.1 seconds, with cloth and camera shake going on, does more for a blow than another pose.
+- Draw the trace of a swing from the tip's real path around the blow, never from a direction chosen by hand.
+
+## Unity and Unreal
+
+Not tried. The `.glb` follows the standard, and `joints=HUMANOID` gives names that Unity's Humanoid recognises. The rules for light in look.md hold in any engine.
