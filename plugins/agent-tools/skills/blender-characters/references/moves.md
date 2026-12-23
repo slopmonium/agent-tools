@@ -21,8 +21,6 @@ A move is an action. A marker named `blow` says when a hit lands. The properties
 
 Hands without a weapon take the same care: `aim` is then the side of the thumb, and `curl` opens and closes the fist. A push ends with open, stretched fingers, a throw goes from a fist to an open hand in the three frames of the blow.
 
-Hands without a weapon take the same care: `aim` is then the side of the thumb, and `curl` opens and closes the fist. A push ends with open, stretched fingers, a throw goes from a fist to an open hand in the three frames of the blow.
-
 Weight for something heavy: sink before lifting it, go up on the toes, fall with it instead of pushing it, sit back and strain to pull it free, and be thrown back a little when it comes. Take at least a second. The head looks at the target all the time.
 
 `pose` says when a hand or foot is asked to go beyond its reach. Move the hips or the chest toward it instead of stretching.
