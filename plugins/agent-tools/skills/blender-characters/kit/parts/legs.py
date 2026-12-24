@@ -25,6 +25,18 @@ def creased(metres=0.0028):
     return ease
 
 
+def loose(metres=0.024, gathered=-0.62):
+    """The ease of wide trousers for figure.body, which bag over boots that begin at [gathered]."""
+    def ease(part, degrees, place):
+        if part != "leg":
+            return np.zeros(np.shape(place))
+        lean = np.radians(degrees)
+        room = np.interp(place, [gathered - 0.05, gathered, gathered + 0.045, gathered + 0.16, -0.34, -0.18, -0.06, 0.0], [0.0, 0.002, 1.35, 1.0, 0.85, 0.8, 0.45, 0.10])
+        folds = 0.22 * np.sin(lean * 5 + np.asarray(place) * 30) * bump(place, gathered + 0.09, 0.07) + 0.20 * bump(place, -0.45, 0.05) * np.sin(np.asarray(place) * 120 + np.cos(lean)) * (0.5 - 0.5 * np.cos(lean))
+        return metres * (room + folds)
+    return ease
+
+
 def leg_plates(bulk):
     """Plates on the thigh, a knee cup with a wing, and greaves that show the calf."""
     b = bulk

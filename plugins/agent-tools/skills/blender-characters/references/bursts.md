@@ -60,6 +60,9 @@ At 60 frames a second, for 3.5 seconds with the blow at about 2.2:
 - **A swung weapon can leave fire behind.** In Godot 4.8 `Trail3D` draws it in every renderer, which trails of particles do not. Move it several times in one picture along the arc, or it gets corners at a low frame rate, hold it like the weapon, or it thins to a thread, and stop it from growing while the weapon turns around. Let it get wider and brighter from blow to blow.
 - Everything in the show ends together or in an order: light, then the things it built, then marks on the ground.
 - An effect over the whole screen (ink, paper, negative) can leave the performer as they are: a second camera, exactly where the first one is, draws only the figure onto a clear texture of half size, without lights, sky or haze, and the shader skips where it is not clear. It exists only during the burst. Copy the camera right before drawing, or the outline lags a frame behind.
+- **Light in such a screen effect can lie in the world,** even without the depth of the picture. Tell the shader the camera's place and directions, so that it knows along which line each point is seen: where that line meets the ground says how much light falls there and whether a wave has passed, and how close it comes to a lamp gives the glow in the air. A night with one lantern costs one shader and no lights.
+- **A darkened picture darkens the effects too.** Sparks and slivers become dark blue shapes in it. Throw few, put them where it is light, or lay the light into the screen effect itself.
+- **Nothing sharp may cross a face in a close-up.** A flame that grows and falls back says more than flying splinters.
 - The interface fades out. Hide touch controls by making them clear, as hidden ones let go of the fingers on them.
 
 ## Shaders

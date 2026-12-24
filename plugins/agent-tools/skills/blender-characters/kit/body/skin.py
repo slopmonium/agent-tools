@@ -50,6 +50,7 @@ def hanging(sheet):
     backs = np.array([row[3] for row in sheet.outline])
 
     def weigh(points):
+        points = points - np.asarray(sheet.about)
         middle = np.interp(points[:, 1], heights[::-1], backs[::-1])
         angle = np.degrees(np.arctan2(points[:, 0], -(points[:, 2] - middle))) % 360
         sides = np.zeros((len(points), len(columns)))
