@@ -25,6 +25,7 @@ from dataclasses import dataclass, field
 import numpy as np
 from mathutils import Matrix, Vector
 
+from kit.moves import level
 from kit.moves.neutral import FREE, HOLD, PAGES, SHUT, listed, places
 
 REST, HIT = None, "hit"
@@ -52,6 +53,8 @@ class Keyed:
     stride: float = None
     ## Pairs of frames, from and to, in which the weapon rests on the ground. Tools then leave it there.
     planted: list = field(default_factory=list)
+    ## Whether the blows land with what the left hand holds, such as a shield.
+    left_blows: bool = False
 
 
 @dataclass
@@ -72,9 +75,9 @@ MADE_OF = {
 }
 
 
-def altered(change, move, body, weapon=None):
+def altered(change, move, body, weapon=None, strapped=False):
     """[move] in the neutral format with the change, and what is beyond reach, as from drawn()."""
-    joints, last = _Joints(body, weapon), len(move["frames"]) - 1
+    joints, last = _Joints(body, weapon, strapped), len(move["frames"]) - 1
     was = [joints.described(frame) for frame in move["frames"]]
     _check(change.keys, was[0])
     at = {name: track([(key[0], _value(key[1], was[key[0]][name]), *key[2:]) for key in keys], last, move["loop"]) for name, keys in change.keys.items()}
@@ -86,11 +89,12 @@ def altered(change, move, body, weapon=None):
     return move | {"frames": frames}, beyond
 
 
-def drawn(keyed, ready, body, weapon=None):
+def drawn(keyed, ready, body, weapon=None, strapped=False):
     """The move in the neutral format, and how far beyond their reach hands and feet are at worst, as
     {"hand_r": (metres, frame), ...}. [ready] is the frame of the ready pose. The left hand holds the
-    [weapon] too where the move says so."""
-    joints = _Joints(body, weapon)
+    [weapon] too where the move says so. What it holds itself may be [strapped] to the forearm: then
+    `left_aim` says where the top of the shield looks, and the elbow goes where that is possible."""
+    joints = _Joints(body, weapon, strapped)
     rest = joints.described(ready)
     _check(keyed.keys, rest)
     at = {name: track([(key[0], _value(key[1], rest[name]), *key[2:]) for key in keyed.keys.get(name, [(0, REST)])], keyed.last, keyed.loop) for name in rest}
@@ -100,7 +104,7 @@ def drawn(keyed, ready, body, weapon=None):
         frames.append(frame)
         _note(beyond, far, number)
     keys = keyed.main or sorted({key[0] for key in keyed.keys.get("hips", [(0,)])} | {0, keyed.last, *keyed.blows})
-    return {"frames": frames, "keys": keys, "blows": keyed.blows, "loop": keyed.loop} | ({"stride": keyed.stride} if keyed.stride else {}) | ({"planted": keyed.planted} if keyed.planted else {}), beyond
+    return {"frames": frames, "keys": keys, "blows": keyed.blows, "loop": keyed.loop} | ({"stride": keyed.stride} if keyed.stride else {}) | ({"planted": keyed.planted} if keyed.planted else {}) | ({"left_blows": True} if keyed.left_blows else {}), beyond
 
 
 def _check(keys, known):
@@ -155,7 +159,8 @@ def track(keys, last, round_and_round=False):
 class _Joints:
     """Turns what a pose says into the places of joints on one body."""
 
-    def __init__(self, body, weapon=None):
+    def __init__(self, body, weapon=None, strapped=False):
+        self.strapped = strapped
         self.second = weapon.second if weapon else None
         places = {name: Vector(place) for name, place in body.places().items()}
         joints = body.skeleton([])
@@ -198,7 +203,10 @@ class _Joints:
                 frame["item_l"] = listed(_place(_aimed(Vector(of["item_aim"]), Vector(of["item_flat"])), of["item"])) if frame[FREE] > 0 else frame["hand_l"]
             hand = fist.translation if side == "r" else self._left_hand(fist, _place(_aimed(Vector(of["aim"]), Vector(of["flat"])), of["hand"]), of[HOLD][0])
             far[f"hand_{side}"] = max((hand - shoulder).length - self.upper - self.lower + 0.005, 0)
-            frame[f"elbow_{side}"] = _middle(shoulder, hand, self.upper, self.lower, Vector(of[f"elbow_{side}"]))
+            toward = Vector(of[f"elbow_{side}"])
+            if side == "l" and self.strapped:
+                toward = level.toward(shoulder, hand, self.upper, self.lower, toward, Vector(of["left_aim"]))
+            frame[f"elbow_{side}"] = _middle(shoulder, hand, self.upper, self.lower, toward)
             sole = _turned(of[f"sole_{side}"])
             foot = _place(sole, Vector(of[f"ball_{side}"]) - sole @ self.ball[side])
             frame[f"foot_{side}"] = listed(foot)

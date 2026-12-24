@@ -39,6 +39,8 @@ def carry(rig, moves, follow_ups=None, clear=True):
         action["loop"] = move["loop"]
         if "stride" in move:
             action["stride"] = move["stride"]
+        if "left_blows" in move:
+            action["left_blows"] = True
         if "planted" in move:
             action["planted"] = [end for ends in move["planted"] for end in ends]
         for frame in move["blows"]:

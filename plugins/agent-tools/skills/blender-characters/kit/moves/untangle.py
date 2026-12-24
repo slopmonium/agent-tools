@@ -9,7 +9,8 @@ import numpy as np
 from mathutils import Quaternion, Vector
 
 from kit.moves.sheet import Sheet, at_rest, placed
-from kit.rig.anatomy import ITEM, TRUNK
+from kit.rig import record
+from kit.rig.anatomy import ITEM, LEFT_ITEM, TRUNK
 
 ## What may change: control, "move" or "turn", along or about which own axes, and what counts as one step.
 KNOBS = [("ctl_hand_r", "move", (0, 1, 2), 0.02), ("ctl_hand_r", "turn", (0, 1, 2), np.radians(4)),
@@ -25,9 +26,11 @@ ROUNDS, TRY, CLEAR = 14, 0.25, 0.0015
 DETOURS, WIDTH, FAR, TRIES = 3, 5.0, 4.0, 90 ## rounds of them, their length in frames, their size in steps, and how many to try
 
 
-def pairs():
-    """Parts that must not go through each other."""
+def pairs(strapped=False):
+    """Parts that must not go through each other. What is [strapped] to the left arm lies on that arm."""
     result = [(ITEM, part) for part in (*TRUNK, "arm_l", "arm_r", "fore_l", "fore_r", "pauldron_l", "pauldron_r", "leg_l", "leg_r", "shin_l", "shin_r", "foot_l", "foot_r")]
+    if strapped:
+        result += [(LEFT_ITEM, part) for part in (ITEM, *TRUNK, "arm_r", "fore_r", "hand_r", "pauldron_r", "leg_l", "leg_r", "shin_l", "shin_r", "foot_l", "foot_r")]
     for own, other in (("l", "r"), ("r", "l")):
         for part in (f"fore_{own}", f"hand_{own}"):
             result += [(part, thing) for thing in (*TRUNK, f"arm_{other}", f"pauldron_{other}")]
@@ -40,7 +43,7 @@ class Untangler:
         self.changes = np.zeros((len(self.sheet), COUNT))
         kinds = {(bone, "location" if kind == "move" else "rotation_quaternion") for bone, kind, *_rest in KNOBS}
         self.old = {key: self.sheet.values(*key).copy() for key in kinds}
-        self.pairs = [pair for a, b in pairs() if a in parts.bones and b in parts.bones for pair in ((a, b), (b, a))]
+        self.pairs = [pair for a, b in pairs(record.strapped(rig)) if a in parts.bones and b in parts.bones for pair in ((a, b), (b, a))]
         self.parts = list(parts.bones)
         self.balls = {part: (points.mean(axis=0), np.linalg.norm(points - points.mean(axis=0), axis=1).max()) for part, points in parts.points.items()}
         self.firm = None

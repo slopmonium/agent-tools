@@ -92,6 +92,18 @@ A list of steps is done in order, such as `"ready": [READY, breathing()]`.
 
 A character's `companion` (`body/companion.py`, `parts/books.py`) is a book on the left palm that can leave it. `free` is 1 while it is in the air at `item`, turned by `item_aim` and `item_flat`. `pages` turns its leaves and `shut` closes it. What floats while its owner swings both arms has to stay out of the way: past the shoulder and still, or eyes follow it instead of the blow. On the way back it should not cross the face.
 
+## Shields
+
+A shield is strapped to the forearm as well, so a hand cannot turn it freely. Say `strapped=True` in the `Character`. Then in key poses:
+
+- `left_aim` is where its top points, mostly `(0, 1, 0)`. The elbow is put where the shield can stand like that, as near to `elbow_l` as possible. A shorter arrow counts less against `elbow_l`: where nobody cares how the shield leans, as in climbing, make it about 0.15 long, or the elbow may flip to the other side when two places suit the shield equally.
+- The face looks away from the forearm, square to it. To turn it to the front, move `left` across the body; to the side, move it out. `left_flat` only has to differ from `left_aim`.
+- To reach out with it, turn the chest (left shoulder ahead), or the arm is straight and the shield edge on.
+- Give the thighs room: a tall shield before a bent knee needs the hand at least 0.45 m ahead of the hips, and its top must not lean far forward, or its foot goes into the shin.
+- `left_blows=True` says that a move's blows land with the shield, so that a game draws its traces from there.
+
+What moves the arm afterwards (`untangle`, `steady`) takes the forearm away from the shield, so finish with `strap`, which lays it along the forearm again. `touch` does not count the shield and its own forearm. To plant it on the ground, keep `left` at the height of the hand above the shield's foot and `left_aim` upright.
+
 ## Cleaning
 
 Always in this order, `ready` before all others.
@@ -104,6 +116,7 @@ Always in this order, `ready` before all others.
 | `roll` | the weapon and fists roll the short way, and in a blow the edge leads |
 | `untangle` | moves arms and weapon apart with the smallest change that works. A few minutes for each move. It saves after every move |
 | `steady` | elbows swing evenly around the line from shoulder to hand. After `untangle`, which finds them frame by frame. It says how much the worst jolt changed. Where a fast blow got worse, leave it out |
+| `strap` | only for shields: lays them along the forearm again. After everything that moves the arm |
 | `settle` | the end becomes exactly the ready pose. Moves that end elsewhere are left alone unless they are named |
 
 `untangle` may turn the weapon again, so run `steady` and `roll` after it, then `touch` and `still`. If it cannot solve something, the pose is wrong: change the keys, usually by moving the hands 5 to 10 cm away from the body or turning the chest.

@@ -35,7 +35,7 @@ def move(rig, action):
     if "planted" in action:
         ends = [min(int(end) - first, len(frames) - 1) for end in action["planted"]] # one frame may stand for all
         result["planted"] = [list(pair) for pair in zip(ends[::2], ends[1::2])]
-    return result | ({"stride": float(action["stride"])} if "stride" in action else {})
+    return result | ({"stride": float(action["stride"])} if "stride" in action else {}) | ({"left_blows": True} if "left_blows" in action else {})
 
 
 def pose(rig, title="ready"):

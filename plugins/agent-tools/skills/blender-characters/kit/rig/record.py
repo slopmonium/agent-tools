@@ -13,8 +13,8 @@ from kit.body.weapon import Weapon
 KEY = "figure"
 
 
-def write(rig, body, weapon, companion=None, open_hands=False):
-    rig[KEY] = json.dumps({"body": asdict(body), "weapon": weapon and asdict(weapon), "companion": companion and asdict(companion), "open_hands": open_hands})
+def write(rig, body, weapon, companion=None, open_hands=False, strapped=False):
+    rig[KEY] = json.dumps({"body": asdict(body), "weapon": weapon and asdict(weapon), "companion": companion and asdict(companion), "open_hands": open_hands, "strapped": strapped})
 
 
 def body(rig):
@@ -37,6 +37,11 @@ def open_hands(rig, side):
     """Whether the hand on this side is modelled open."""
     known = json.loads(rig[KEY]).get("open_hands", False)
     return known if isinstance(known, bool) else side in known
+
+
+def strapped(rig):
+    """Whether what the left hand holds is strapped to its forearm."""
+    return json.loads(rig[KEY]).get("strapped", False)
 
 
 def rig():

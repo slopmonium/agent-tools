@@ -74,6 +74,13 @@ After any change to it, look at `figure.py bends <name>`: the arm hanging, on th
 | `books` | `tome` |
 | `weapons` | `sword`, `greatsword` |
 | `hammers` | `furnace_hammer` |
+| `lanterns` | `lantern_mace` |
+| `shields` | `kite` for a strapped left arm, with an emblem such as `cradle` |
+| `braids` | `braid` along any line, also a closed one such as a wreath |
+| `furs` | `roll` of fur along any line, `cuffs`, `tops` of boots |
+| `coats` | `quilted` jacket, `padded_sleeves` |
+| `hoods` | `lowered`, lying on the back over a mantle or cape |
+| `weaves` | `diamonds` for the borders of cloth |
 
 ## Writing a part
 
@@ -87,6 +94,8 @@ A part is a `Piece(form, origin, follow, finish)`. `form` is a `Form` of points 
 - Layers need 4 to 10 mm between them, or they poke through in motion. Give cloth a thickness and a rim: `wrap(..., thick, lining)`.
 - What lies under a mantle has to be slim there: `legs.Stockings(end, thigh=0.5)` below a gown. Nobody sees it, and it no longer pokes through.
 - The inside of a mantle or skirt shows in motion. Give it a colour of the dress, not a dark one, or it looks like a hole.
+- Leave out what clothes always cover: `figure.body` takes `None` for the thighs under a long skirt and the trunk under a bodice. Nothing can poke through that is not there.
+- A single braid or tail hangs on one column of joints. Two cross each other, and its tip turns inside out, which shows as black.
 - An elbow that bends 90 degrees gets thin where weights are half and half. Keep that zone narrow on the inner side. Plates hide it.
 
 Look at a new part at `--size 700` from half, right and backhalf, and in a move that bends the joint it sits on.

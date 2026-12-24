@@ -1,7 +1,7 @@
 """Which bones make up which part of a figure, for tools that ask what touches what."""
 from kit.rig.armature import LOOSE
 
-ITEM = "item_r"
+ITEM, LEFT_ITEM = "item_r", "item_l"
 TRUNK = ("torso", "waist", "hips", "neck", "head")
 JOINED = {"fingers": "hand", "tips": "hand", "thumb": "hand", "roll": "fore", "shoulder": "pauldron", "swing": "arm"} ## what is carried by another bone counts to it
 

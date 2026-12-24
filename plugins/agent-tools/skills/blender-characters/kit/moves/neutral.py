@@ -8,7 +8,8 @@ who it was made for, see body.body.Body, and can be left out for the standard bo
 "keys" are the frames that matter most and where curves get their first keys. "blows" are the
 frames a hit lands in. "stride" is the ground covered by one round of a walk or run, which is
 played on the spot. "planted" are pairs of frames, from and to, in which the weapon rests on the
-ground and has to stay where it is. It can be left out. A frame holds places, each
+ground and has to stay where it is. "left_blows" says that the blows land with what the left hand
+holds. Both can be left out. A frame holds places, each
 [x, y, z, qx, qy, qz, qw] in metres, Y up, looking along -Z with the right hand at +X. A turn is the
 one from rest, standing straight with arms down:
 

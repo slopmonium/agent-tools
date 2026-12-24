@@ -10,11 +10,13 @@ from kit.shapes.piece import Piece
 WIDE = 0.290 ## half of it
 TALL = 1.10
 TOP = 0.440 ## of its shoulders, above the hand
-BAR = np.array([0.095, 0.0, 0.030]) ## where the hand is, seen from the middle of the shield
+BAR = np.array([0.010, 0.0, 0.055]) ## where the hand is, seen from the middle of the shield. The elbow comes to its edge, or it could not bend
 THICK = 0.022
 SIX = [(np.cos(a), np.sin(a)) for a in np.linspace(0, 2 * np.pi, 7)[:-1]]
 ## From how the shield is drawn (its face to -Z, its top to +Y) to a hanging left arm.
 TO_ARM = np.array([[0, 0, 1], [-1, 0, 0], [0, -1, 0]], float)
+AWAY = np.radians(13) ## the edge at the elbow stands off from the arm this much, for the upper arm and its sleeve
+TURNED = np.array([[np.cos(AWAY), 0, -np.sin(AWAY)], [0, 1, 0], [np.sin(AWAY), 0, np.cos(AWAY)]])
 
 _WIDTH = Profile([(0.0, 0.90), (0.10, 0.985), (0.24, 1.0), (0.42, 0.965), (0.58, 0.86), (0.72, 0.68), (0.84, 0.455), (0.94, 0.195), (1.0, 0.012)])
 
@@ -31,7 +33,7 @@ def kite(emblem=None, size=1.0):
 
 
 def _piece(form, size, finish):
-    return Piece(form.moved(by=-BAR * size, scale=size).moved(turn=TO_ARM), "grip_l", rigid("item_l"), finish)
+    return Piece(form.moved(by=-BAR * size, scale=size).moved(turn=TO_ARM @ TURNED), "grip_l", rigid("item_l"), finish)
 
 
 def _surface(across, along):
@@ -116,7 +118,7 @@ def _irons():
 def _straps():
     """Around the forearm."""
     form = Form()
-    for x in (-0.075, -0.150):
+    for x in (-0.055, -0.120):
         low = lambda y: _depth(x, y) + THICK
         path = curve([(x, 0.072, low(0.07)), (x, 0.070, low(0.07) + 0.050), (x, 0.040, BAR[2] + 0.052), (x, 0.0, BAR[2] + 0.066), (x, -0.040, BAR[2] + 0.052), (x, -0.070, low(-0.07) + 0.050), (x, -0.072, low(-0.07))], 15)
         form.merge(sweep(path, np.full(15, 0.0175), "leather", lambda p: unit(np.array([0, p[1], p[2] - 0.02])), 0.20, RIBBON))
