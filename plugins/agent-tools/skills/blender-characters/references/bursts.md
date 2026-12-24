@@ -66,6 +66,11 @@ At 60 frames a second, for 3.5 seconds with the blow at about 2.2:
 - **A crowd needs lanes.** Give each member a path of places at moments and keep them on the far side of the performer. Let one at a time pass close to the lens: it gives the scene depth, two of them black it out.
 - **A change of light should travel.** Over the ground first, then from the horizon upwards. If ground and sky change apart from each other, the sky seems to be switched.
 - **Nothing sharp may cross a face in a close-up.** A flame that grows and falls back says more than flying splinters.
+- **Whoever flies does so in the clip, not in the world** (`away` in a pose). The game's own body stays on the ground, so blows, foes and shadows need no special case, and shots that follow the flight are anchored to a joint.
+- **Seen from below, a flyer has to lie flat.** Upright they are a dot of boot soles. Pitch the body forward by about 50 degrees with the arms spread, and a cape opened to both sides reads as wings. A bright disc behind them, placed along the line from the lens and shut off before the landing, does more than any light. Look steeply enough that the real sun is out of the picture.
+- **For "suddenly close", let the fall do it.** The camera stays low and in front, the performer comes from 11 m to 4 m in half a second, face first, and the lens widens only at the end. Whoever stands between is hidden for that shot.
+- **A whirlwind is lines, not fog.** A few dozen ribbons, set in the vertex shader by height and angle, with a dark edge and white core, a faint veil inside and petals or leaves that use the same formula. Its width follows its height, so that a young one is slim. Fade whatever passes between performer and lens, and everything right before the lens, or the first second is white.
+- **Do not blend between two low views from opposite sides.** The short way around the performer leads through the ground. Travel along the side.
 - The interface fades out. Hide touch controls by making them clear, as hidden ones let go of the fingers on them.
 
 ## Shaders
