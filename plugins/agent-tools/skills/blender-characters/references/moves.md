@@ -54,6 +54,7 @@ Hands, feet, elbows and knees all have IK targets already. A joint that fidgets 
 | it snaps straight or out of it | the hand is asked to go further than the arm can. The last centimetre of the way opens the elbow by about 20 degrees | `reach`, or better, bring the hips, the chest or the weapon closer |
 | the hand leaves the handle | the same, for the second hand on a weapon | the same |
 | a knee snaps straight or out of it | the foot is asked to go further than the leg can. No command mends it | lower the hips, or bring the foot closer |
+| a walk looks stiff, or the trunk seems to throw the arms | the elbow keeps its angle | `swinging(...)`, below |
 | the arm stops dead twice in a walk | keys only where it turns around | `pendulum(...)` |
 
 Avoid it from the start:
@@ -72,11 +73,13 @@ Avoid it from the start:
 
 `Gait(stride=1.09, ...).keyed({"hand": [...], ...})` from `moves/gait.py` makes the feet, hips and chest of a walk or run, and the arms get keys that go round. A foot that carries weight moves exactly with the ground, so it cannot slide. Character is in the numbers: `bounce` and `sway` for weight, `twist` and `turn` for a stride from the hips, `lean`, `width`. For a run `stance` goes below a half, so that there is a moment in the air, `lowest` to about 0.16, and `lift` up with `highest` early.
 
-If someone says a walk looks stiff, loosening the arms is not enough. Look at three things, in this order. The leg that carries has to get nearly straight in the middle of its step (10 to 20 degrees at the knee): hips that are too low make every step a creep, so raise `height` until `pose` complains, then go 1 cm lower. The trunk must not turn as one piece: `lag` of 0.05 to 0.07 sends the motion up from the hips to chest and head, with 6 or 7 degrees of `drop` and `bend` for someone easy-going. And `shrug` of 8 lets the shoulders go with the arms, whose keys belong in `carried` then, so that they hang from the chest. In keys of other moves `shrug_l` and `shrug_r` are degrees up and ahead.
+If someone says a walk looks stiff, look at the arms first, and at their joints instead of their hands. Measure the elbow over a round: if it bends by less than 25 degrees between its straightest and most bent, the arm is one stiff piece, and whatever the trunk does then looks as if it threw that piece around. Turning the trunk more makes it worse. Pose the arm by its joints, with `"hang_l": swinging(32, ahead=(-28, 20), bend=(8, 50), out=11, wrist=14)` from `moves/hanging.py`: the shoulder swings, the elbow gives way later, and the wrist comes last. A run takes about `ahead=(-56, 26), bend=(36, 98), out=15`. An arm that carries something swings less, and what it holds still points where `aim` says. Turn that a little outwards behind, or `untangle` bends the whole swing around the hip.
+
+Then the leg that carries: it has to get nearly straight in the middle of its step (10 to 20 degrees at the knee). Hips that are too low make every step a creep, so raise `height` until `pose` complains or `still` finds a knee that jolts, then go 1 cm lower. Last the trunk, which stays calm: `turn` and `twist` of 8 or 9, `drop` of 5 and `bend` of 3.5 are enough for someone easy-going, with a `lag` of 0.05, so that it does not turn as one piece, and a `shrug` of 3. In keys of other moves `shrug_l` and `shrug_r` are degrees up and ahead.
 
 `pose` says when a leg is too short. Then make `reach` or `stride` smaller, or the hips are pulled into a crouch and a run looks like a row of lunges.
 
-A free arm swings like a pendulum, with `pendulum(...)` from `moves/pendulum.py`. With keys only where it turns around it stops dead there, twice in a round, and the whole walk seems to stutter.
+What a swinging hand holds goes round with `pendulum(...)` from `moves/pendulum.py`. With keys only where it turns around it stops dead there, twice in a round, and the whole walk seems to stutter.
 
 An arm that swings: shoulders lead, the hand comes 1 or 2 frames after the opposite foot, what it holds 3 to 5 after. The hand hangs almost at the arm's full length. If it stays at one height or the elbow is as high as the shoulder, the arm looks nailed to the body.
 

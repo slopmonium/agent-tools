@@ -6,11 +6,12 @@ sys.path.insert(0, sys.argv[-1])
 
 import bpy
 import numpy as np
-from mathutils import Quaternion
+from mathutils import Quaternion, Vector
 
 from kit.body.body import Body
 from kit.moves import carry, ends, fidgets, fit, ground, neutral, poses, reach, read, roll, steady, strapped, untangle
 from kit.moves.gait import Gait
+from kit.moves.hanging import swinging
 from kit.moves.pendulum import pendulum
 from kit.moves.sheet import Sheet, at_rest
 from kit.rig import record
@@ -175,6 +176,20 @@ class Moves(unittest.TestCase):
         self.assertTrue(np.allclose(places[[0, 8, 16]], [(-0.2, 0.9, 0.2), (-0.2, 0.8, 0.0), (-0.2, 0.9, -0.2)]))
         ways = np.diff(np.vstack([places, places[:2]]), axis=0)
         self.assertLess(np.linalg.norm(np.diff(ways, axis=0), axis=1).max(), 0.3 * np.linalg.norm(ways, axis=1).max())
+
+    def test_a_hanging_arm_swings_from_the_shoulder_and_gives_way_later(self):
+        keys = swinging(32, ahead=(-28, 20), bend=(8, 50), out=11, wrist=14)
+        shoulder, _out, elbow, wrist = (np.array([value[part] for _frame, value in keys]) for part in range(4))
+        self.assertLess(int(np.argmax(shoulder)), int(np.argmax(elbow)))
+        self.assertLess(int(np.argmax(elbow)), int(np.argmax(wrist)))
+        move, beyond = poses.drawn(poses.Keyed(32, {"hang_l": keys}, loop=True), read.pose(self.rig), self.body)
+        self.assertLess(beyond.get("hand_l", (0.0, 0))[0], 0.005) # a warning comes that much before it is straight
+        at, bent = self.body.places(), []
+        for frame in move["frames"]:
+            root = neutral.placed(frame["chest"]) @ (Vector(at["arm_l"]) - Vector(at["torso"]))
+            middle, hand = Vector(frame["elbow_l"][:3]), Vector(frame["hand_l"][:3])
+            bent.append(np.degrees((middle - root).angle(hand - middle)))
+        self.assertTrue(np.allclose(bent, elbow, atol=1.0), np.abs(np.array(bent) - elbow).max())
 
     def test_a_hand_on_the_weapon_has_a_reach_too(self):
         weapon, ready = record.weapon(self.rig), read.pose(self.rig)

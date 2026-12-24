@@ -22,15 +22,18 @@ the ready pose, by(x, y, z) is that much away from it. Parts left out stay at re
     ball_l, ball_r          place of the ball of the foot, which a foot turns on
     sole_l, sole_r          degrees, as above. -50 about X stands on the toes
     elbow_l, elbow_r        directions the elbows point to
-    shrug_l, shrug_r        degrees that a shoulder is up and ahead by itself, on top of how it goes along with its arm"""
+    shrug_l, shrug_r        degrees that a shoulder is up and ahead by itself, on top of how it goes along with its arm
+    hang_l, hang_r          degrees of the joints of an arm that hangs free: the upper arm ahead and out, the elbow bent,
+                            the hand flopping ahead. It takes the place of hand, elbow and, where that has no keys, aim"""
 from dataclasses import dataclass, field
 
 import numpy as np
 from mathutils import Matrix, Vector
 
-from kit.moves import level
+from kit.moves import hanging, level
 from kit.moves.neutral import FREE, HOLD, LAID, PAGES, SHRUG, SHUT, listed, places
 
+HANG = {"r": "hang_r", "l": "hang_l"} ## arms that are posed by their joints
 REST, HIT = None, "hit"
 SHARP = 1.6 ## how much faster than the average of its way a part arrives at a HIT
 
@@ -100,11 +103,12 @@ def drawn(keyed, ready, body, weapon=None, strapped=False):
     `left_aim` says where the top of the shield looks, and the elbow goes where that is possible."""
     joints = _Joints(body, weapon, strapped)
     rest = joints.described(ready)
-    _check(keyed.keys, rest)
-    at = {name: track([(key[0], _value(key[1], rest[name]), *key[2:]) for key in keyed.keys.get(name, [(0, REST)])], keyed.last, keyed.loop) for name in rest}
+    _check(keyed.keys, (*rest, *HANG.values()))
+    hanging_by = {name: track(keyed.keys[name], keyed.last, keyed.loop) for name in HANG.values() if name in keyed.keys}
+    at = hanging_by | {name: track([(key[0], _value(key[1], rest[name]), *key[2:]) for key in keyed.keys.get(name, [(0, REST)])], keyed.last, keyed.loop) for name in rest}
     frames, beyond = [], {}
     for number in range(keyed.last + 1):
-        frame, far = joints.posed({name: values[number] for name, values in at.items()}, ready)
+        frame, far = joints.posed(joints.hung({name: values[number] for name, values in at.items()}, keyed.keys), ready)
         frames.append(frame)
         _note(beyond, far, number)
     keys = keyed.main or sorted({key[0] for key in keyed.keys.get("hips", [(0,)])} | {0, keyed.last, *keyed.blows})
@@ -192,6 +196,16 @@ class _Joints:
             result[f"ball_{side}"] = (at[f"foot_{side}"] @ self.ball[side])[:]
             result[f"sole_{side}"] = _degrees(at[f"foot_{side}"])
         return result
+
+    def hung(self, of, keyed):
+        """The pose with the places of arms that hang free. A thing in the hand points where its keys say."""
+        chest = _place(_turned(of["chest"]), _place(_turned(of["pelvis"]), of["hips"]) @ self.waist)
+        for side, sign, name, aim in (("r", 1, "hand", "aim"), ("l", -1, "left", "left_aim")):
+            if HANG[side] in of:
+                shoulder = chest @ self.shoulder[side]
+                elbow, hand, thumb = hanging.hung(shoulder, of[HANG[side]], sign, self.upper, self.lower)
+                of |= {name: hand[:], f"elbow_{side}": (elbow - (shoulder + hand) / 2)[:]} | ({} if aim in keyed else {aim: thumb[:]})
+        return of
 
     def posed(self, of, ready):
         hips = _place(_turned(of["pelvis"]), of["hips"])
