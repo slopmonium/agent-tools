@@ -21,14 +21,15 @@ the ready pose, by(x, y, z) is that much away from it. Parts left out stay at re
     pages, shut             how many of its leaves are turned, and how far it is closed, 0 to 1
     ball_l, ball_r          place of the ball of the foot, which a foot turns on
     sole_l, sole_r          degrees, as above. -50 about X stands on the toes
-    elbow_l, elbow_r        directions the elbows point to"""
+    elbow_l, elbow_r        directions the elbows point to
+    shrug_l, shrug_r        degrees that a shoulder is up and ahead by itself, on top of how it goes along with its arm"""
 from dataclasses import dataclass, field
 
 import numpy as np
 from mathutils import Matrix, Vector
 
 from kit.moves import level
-from kit.moves.neutral import FREE, HOLD, LAID, PAGES, SHUT, listed, places
+from kit.moves.neutral import FREE, HOLD, LAID, PAGES, SHRUG, SHUT, listed, places
 
 REST, HIT = None, "hit"
 SHARP = 1.6 ## how much faster than the average of its way a part arrives at a HIT
@@ -73,6 +74,7 @@ MADE_OF = {
     "hips": TRUNK, "chest": TRUNK, "head": TRUNK | {"head"}, HOLD: {HOLD},
     "hand_r": {"hand", "aim", "flat"}, "elbow_r": TRUNK | {"hand", "elbow_r"}, "hand_l": {"left", "left_aim", "left_flat"}, "elbow_l": TRUNK | {"left", "elbow_l"},
     "curl_r": {"curl"}, "curl_l": {"left_curl"}, LAID["r"]: {"laid"}, LAID["l"]: {"left_laid"}, FREE: {FREE}, PAGES: {PAGES}, SHUT: {SHUT}, "item_l": {"item", "item_aim", "item_flat", "left", "left_aim", "left_flat"},
+    **{name: {f"shrug_{side}"} for side in "lr" for name in SHRUG[side]},
     **{f"foot_{side}": {f"ball_{side}", f"sole_{side}"} for side in "lr"}, **{f"knee_{side}": TRUNK | {f"ball_{side}", f"sole_{side}"} for side in "lr"},
 }
 
@@ -186,6 +188,7 @@ class _Joints:
             result |= {"hand" if side == "r" else "left": fist.translation[:], f"{prefix}aim": (-fist.to_3x3().col[2])[:], f"{prefix}flat": fist.to_3x3().col[1][:]}
             shoulder = at["chest"] @ self.shoulder[side]
             result[f"elbow_{side}"] = _aside(at[f"elbow_{side}"].translation - shoulder, fist.translation - shoulder)[:]
+            result[f"shrug_{side}"] = tuple(frame[name] for name in SHRUG[side])
             result[f"ball_{side}"] = (at[f"foot_{side}"] @ self.ball[side])[:]
             result[f"sole_{side}"] = _degrees(at[f"foot_{side}"])
         return result
@@ -209,6 +212,7 @@ class _Joints:
             if side == "l" and self.strapped:
                 toward = level.toward(shoulder, hand, self.upper, self.lower, toward, Vector(of["left_aim"]))
             frame[f"elbow_{side}"] = _middle(shoulder, hand, self.upper, self.lower, toward)
+            frame |= {name: float(value) for name, value in zip(SHRUG[side], of[f"shrug_{side}"])}
             sole = _turned(of[f"sole_{side}"])
             foot = _place(sole, Vector(of[f"ball_{side}"]) - sole @ self.ball[side])
             frame[f"foot_{side}"] = listed(foot)

@@ -11,8 +11,8 @@ from kit.axes import BACK, TURN
 from kit.body import standard
 from kit.body.companion import AXIS
 from kit.body.weapon import Weapon
-from kit.moves import blade, curves, elbows, fingers
-from kit.moves.neutral import FREE, HOLD, LAID, PAGES, SHUT, between, blend, listed, placed, places
+from kit.moves import blade, curves, elbows, fingers, shoulders
+from kit.moves.neutral import FREE, HOLD, LAID, PAGES, SHRUG, SHUT, between, blend, listed, placed, places
 from kit.rig import controls, record
 from kit.rig.controls import BOTH, ELBOW_OUT, KNEE_OUT
 
@@ -127,7 +127,9 @@ def _channels(rig, body, weapon, frames, clearing, loops):
             if frame[LAID[side]] > 0:
                 fist = between(fist.to_4x4(), grip, frame[LAID[side]]).to_3x3()
             pose.turn(f"ctl_grip_{side}", _about(fist, at[f"grip_{side}"], Vector()))
-            _raise_shoulder(pose, side, sign, chest.inverted() @ (grip.translation - shoulder), chest.inverted() @ (elbow - shoulder).normalized())
+            along = shoulders.along(chest.inverted() @ (grip.translation - shoulder), chest.inverted() @ (elbow - shoulder).normalized())
+            turn = shoulders.turned(*(goes + frame[own] for goes, own in zip(along, SHRUG[side])), sign)
+            pose.bend(f"shoulder_{side}", turn.axis, np.degrees(turn.angle))
             for joint, degrees in fingers.bends(rig, frame[f"curl_{side}"], side).items():
                 pose.bend(f"{joint}_{side}", (0, 0, 1), degrees * sign)
         if companion:
@@ -149,7 +151,7 @@ def _begin_from(move, start):
     first = next(key for key in move["keys"] if key > 0)
     end = move["frames"][first]
     for frame in range(first):
-        share = _smooth(0, first, frame)
+        share = shoulders.smooth(0, first, frame)
         move["frames"][frame] = blend(start, end, share)
 
 
@@ -174,20 +176,20 @@ def _arms(body, weapon, frames, clearing, loops):
     clear of each other."""
     at = body.places()
     offsets = [Vector(at[f"arm_{side}"]) - Vector(at["torso"]) for _sign, side in standard.SIDES]
-    shoulders, middles, hands, chests = [], [], [], []
+    roots, middles, hands, chests = [], [], [], []
     for frame in frames:
         chest = placed(frame["chest"])
-        shoulders.append([np.array(chest @ offset) for offset in offsets])
+        roots.append([np.array(chest @ offset) for offset in offsets])
         middles.append([np.array(frame[f"elbow_{side}"][:3]) for _sign, side in standard.SIDES])
         hands.append([np.array(frame[f"hand_{side}"][:3]) for _sign, side in standard.SIDES])
         chests.append(np.array(chest))
     if clearing:
-        middles, shifts = elbows.clear(body, weapon, shoulders, middles, hands, chests, [frame[HOLD] > 0.5 for frame in frames],
+        middles, shifts = elbows.clear(body, weapon, roots, middles, hands, chests, [frame[HOLD] > 0.5 for frame in frames],
                                          [-np.array(placed(frame["hand_r"]))[:3, 2] for frame in frames], _bodies(body, frames), loops)
     else:
         shifts = np.zeros((len(frames), 3))
     sides = list(enumerate(side for _sign, side in standard.SIDES))
-    return [{"shift": Vector(shifts[f])} | {side: (Vector(shoulders[f][i]), Vector(middles[f][i])) for i, side in sides} for f in range(len(frames))]
+    return [{"shift": Vector(shifts[f])} | {side: (Vector(roots[f][i]), Vector(middles[f][i])) for i, side in sides} for f in range(len(frames))]
 
 
 class _Pose:
@@ -265,20 +267,8 @@ def _aside(direction, line):
     return (direction - line * direction.dot(line)).normalized()
 
 
-def _smooth(low, high, value):
-    share = np.clip((value - low) / (high - low), 0, 1)
-    return float(share * share * (3 - 2 * share))
-
-
 def _bend_toes(pose, side, foot, ball):
     """Toes stay on the ground while the heel comes up."""
     pitch = np.degrees(np.arcsin(np.clip((foot.to_3x3() @ AHEAD).y, -1, 1)))
     height = (foot @ ball).y
-    pose.bend(f"toes_{side}", (1, 0, 0), max(-pitch, 0) * 0.8 * (1 - _smooth(0.03, 0.12, height)))
-
-
-def _raise_shoulder(pose, side, sign, reach, upper):
-    """The shoulder goes along with an arm that reaches up or forward, and with a raised elbow."""
-    up, forward = max(24 * _smooth(-0.15, 0.55, reach.y), 26 * _smooth(-0.95, 0.35, upper.y)), 16 * _smooth(0.15, 0.6, -reach.z) - 10 * _smooth(0.1, 0.5, reach.z)
-    turn = Quaternion((0, 0, 1), np.radians(up * sign)) @ Quaternion((0, 1, 0), np.radians(forward * sign))
-    pose.bend(f"shoulder_{side}", turn.axis, np.degrees(turn.angle))
+    pose.bend(f"toes_{side}", (1, 0, 0), max(-pitch, 0) * 0.8 * (1 - shoulders.smooth(0.03, 0.12, height)))
