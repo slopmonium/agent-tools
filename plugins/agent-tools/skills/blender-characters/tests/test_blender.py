@@ -36,9 +36,10 @@ class Example(unittest.TestCase):
             raise AssertionError(f"{' '.join(arguments)}\n{done.stdout}{done.stderr}")
         return done.stdout + done.stderr
 
-    def inside(self, script):
-        """Runs a test script inside Blender, with the character open."""
-        call = [BLENDER, "-b", str(self.root / "art/figures/hero.blend"), "--python-exit-code", "1", "-P", str(SKILL / "tests" / script), "--", str(self.tools)]
+    def inside(self, script, empty=False):
+        """Runs a test script inside Blender, with the character open or an empty file."""
+        opened = ["--factory-startup"] if empty else [str(self.root / "art/figures/hero.blend")]
+        call = [BLENDER, "-b", *opened, "--python-exit-code", "1", "-P", str(SKILL / "tests" / script), "--", str(self.tools)]
         done = subprocess.run(call, capture_output=True, text=True)
         self.assertEqual(done.returncode, 0, done.stdout[-3000:] + done.stderr[-3000:])
 
@@ -50,6 +51,9 @@ class Example(unittest.TestCase):
 
     def test_turns_go_around_the_body(self):
         self.inside("inside_turning.py")
+
+    def test_paws_follow_their_controls(self):
+        self.inside("inside_beast.py", empty=True)
 
     def test_starting_again_does_not_overwrite(self):
         self.assertIn("exists and is the source", self.figure("start", "hero", works=False))

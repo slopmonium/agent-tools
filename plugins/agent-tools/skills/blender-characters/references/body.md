@@ -40,6 +40,16 @@ What makes it bend like a body:
 
 After any change to it, look at `figure.py bends <name>`: the arm hanging, on the hip, raised to the side, overhead, ahead and behind, and the leg, from five sides. Judge the line from the neck over the shoulder into the arm, and the back. Do that with a bare body too, since clothes hide mistakes that the next outfit will show. `tests/inside_body.py` checks the mesh and the weights.
 
+## On four legs
+
+`kit/body/beast.py` is the body of a beast. A script says `body=Beast(joints=HOUND | {...})`: `HOUND` are the joints that every beast has, moved where this one needs them, and the script adds its own, such as `jaw`, `ear_r` and `tail_root` (a joint ending in `_r` gets a left one). No name of a joint may end in a digit, that is for cloth.
+
+- Parts are modelled where they belong, measured from `"floor"`, because there is no standard beast to fit them to. `bulk` and `size` still scale it.
+- Joints are called as a person's: `arm`, `fore`, `hand`, `fingers` are the front legs, `leg`, `shin`, `foot`, `toes` the hind ones. It walks on fingers and toes, so `foot` is the long bone from the heel, high above the floor, to the ball.
+- The skin is one mesh as well: rings from the tail to the neck, and legs that grow out of openings in its side, with `shapes/net.py`. Let the edge of an opening go halfway with the leg.
+- `rig/paws.py` adds the controls: `ctl_hand_*` and `ctl_foot_*` lie at the ball of each paw, so turning one lifts the heel. `ctl_body` moves the trunk over planted paws, `ctl_hips`, `ctl_chest` and `ctl_head` turn parts of it, and everything of its own is turned directly.
+- So far a beast can be started, remodelled, looked at and exported. `pose`, `reach`, `give`, `untangle`, `bends` and the others that work on moves know only two legs: move the controls by a script or by hand.
+
 ## A character script
 
 `characters/<name>.py` makes one `CHARACTER`. The template is a complete example. It has:

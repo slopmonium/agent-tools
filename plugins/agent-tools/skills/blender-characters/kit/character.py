@@ -1,6 +1,7 @@
 """What a character's script says about it. See templates/characters in the skill for an example."""
 from dataclasses import dataclass, field
 
+from kit.body.beast import Beast
 from kit.body.body import Body
 from kit.body.build import Build
 
@@ -10,7 +11,8 @@ class Character:
     palette: dict
     ## A function that gives all Pieces. It is called inside Blender's Python, but needs no Blender.
     pieces: object
-    body: Body = Body()
+    ## A Beast for what walks on four legs.
+    body: Body | Beast = Body()
     ## How strong or slight, at the same skeleton.
     build: Build = Build()
     ## Cloth and hair that swing, see parts.cloth.

@@ -5,6 +5,7 @@ import math
 from mathutils import Matrix, Quaternion, Vector
 
 from kit.rig.anatomy import ITEM
+from kit.rig.armature import BODY
 
 AHEAD = Vector((0, -1, 0)) ## in Blender, where the figure looks
 
@@ -21,7 +22,7 @@ def stand(rig, arms=0.0, legs=0.0, weapon=False):
     for sign, side in ((1, "l"), (-1, "r")):
         _turn(rig.pose.bones[f"arm_{side}"], -sign * arms)
         _turn(rig.pose.bones[f"leg_{side}"], -sign * legs)
-    if not weapon:
+    if not weapon and ITEM in rig.pose.bones:
         rig.pose.bones[ITEM].scale = (0, 0, 0)
 
 
@@ -34,3 +35,9 @@ def _turn(bone, degrees):
 
 def height(rig):
     return rig.data.bones["head"].tail_local.z
+
+
+def length(rig):
+    """From the foremost joint to the last one, which on four legs is more than the height."""
+    ends = [end.y for bone in rig.data.collections[BODY].bones for end in (bone.head_local, bone.tail_local)]
+    return max(ends) - min(ends)

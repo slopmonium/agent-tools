@@ -39,7 +39,7 @@ Settle with the user, as each of these is dear to change later: who the characte
 | Task | Read first |
 |---|---|
 | Shape, face, hair, colours, light | `references/look.md` |
-| Writing parts and proportions | `references/body.md` |
+| Writing parts and proportions, for two legs or four | `references/body.md` |
 | Making, borrowing and cleaning moves | `references/moves.md` |
 | An ultimate with its own camera and effects | `references/bursts.md` |
 | From a drawing, or from figures built in code | `references/converting.md` |

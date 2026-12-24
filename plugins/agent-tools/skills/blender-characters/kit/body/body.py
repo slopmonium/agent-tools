@@ -35,6 +35,10 @@ class Body:
     def is_standard(self):
         return all(value == 1.0 for name, value in asdict(self).items() if name != "bulk")
 
+    def origins(self):
+        """The places that parts are measured from, on the standard body."""
+        return standard.origins(self.bulk)
+
     def places(self):
         """Where parts are, as standard.origins says for the standard body."""
         joints = {"hips": "hips", "torso": "hips", "head": "neck"}

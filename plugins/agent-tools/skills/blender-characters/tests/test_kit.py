@@ -21,6 +21,7 @@ except ImportError:
     raise unittest.SkipTest("numpy and Pillow are needed")
 
 from kit.body import standard
+from kit.body.beast import Beast
 from kit.body.body import ANKLE, Body, fitted
 from kit.body.build import Build
 from kit.commands import table
@@ -68,6 +69,21 @@ class Proportions(unittest.TestCase):
 
     def test_ankles_are_where_the_shin_ends(self):
         self.assertAlmostEqual(standard.origins(1.0)["foot_r"][1], ANKLE)
+
+
+class FourLegs(unittest.TestCase):
+    def test_parents_come_first_and_sides_are_alike(self):
+        joints, seen = Beast(size=1.5, bulk=1.2).skeleton([]), {""}
+        for name, joint in joints.items():
+            self.assertIn(joint.parent, seen, name)
+            seen.add(name)
+            if name.endswith("_r"):
+                x, y, z = joint.at
+                self.assertEqual(joints[f"{name[:-1]}l"].at, (-x, y, z))
+
+    def test_its_own_joints_are_known(self):
+        self.assertEqual(Beast().own, [])
+        self.assertEqual(Beast(joints=Beast().joints | {"ear_r": ("head", (0, 1, 0), (0, 2, 0))}).own, ["ear_r", "ear_l"])
 
 
 class Builds(unittest.TestCase):

@@ -4,7 +4,6 @@ import bpy
 import numpy as np
 
 from kit.axes import to_blender
-from kit.body import standard
 from kit.body.standard import CHIN, HEAD_SIZE
 from kit.shapes.form import Form
 from kit.shapes.shading import corner_normals, creases, leaning
@@ -21,7 +20,7 @@ LIMBS = {"arm": ("arm", "fore", "roll", "hand", "fingers", "tips", "thumb", "pau
 def build(title, pieces, body, flesh, sheets, palette, picture=None):
     """[pieces] are modelled on the standard body and take the shape of this one, with [flesh], a Build, on it. [picture] are the
     rows of colours of a drawn face, which then lies on the skin of pieces that are marked for it."""
-    origins, hung = standard.origins(body.bulk), {sheet.title: sheet.parent for sheet in sheets}
+    origins, hung = body.origins(), {sheet.title: sheet.parent for sheet in sheets}
     points, faces, stuff, shade, second, normals, groups, face_points, carried = [], [], [], [], [], [], {}, [], []
     for piece in pieces:
         form, first = piece.form, len(np.concatenate(points)) if points else 0

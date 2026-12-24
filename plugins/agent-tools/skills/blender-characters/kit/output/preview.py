@@ -4,17 +4,19 @@ import numpy as np
 
 from kit.output import pictures
 from kit.output.camera import Camera
-from kit.output.stance import height, stand
+from kit.output.stance import height, length, stand
 from kit.rig import record
 
 TALL = 1.45 ## of the figure's height in the height of a picture
+LONG = 1.18 ## of its length in the width of a picture, where that is more
 CLOSE = 0.34 ## metres of a picture of the face
 
 
 def look(path, views=("front", "half", "left", "back"), move=None, size=420):
     """The figure from several sides, once with plain colours and once with light on its shape.
     Without a move it stands as it was modelled."""
-    camera = _camera(size, round(size * 1.35), 1.25)
+    upright = height(record.rig()) > length(record.rig())
+    camera = _camera(size, round(size * (1.35 if upright else 0.90)), 1.25)
     if move:
         _show(camera, move, 0)
     else:
@@ -72,8 +74,10 @@ def film(path, titles, views=("half", "backhalf"), size=420, rate=30, pace=1.0):
 
 
 def _camera(width, high, share):
-    tall = height(record.rig())
-    return Camera(width, high, tall * share, tall * 0.55)
+    rig = record.rig()
+    metres = max(height(rig) * share, length(rig) * LONG * high / width)
+    # Something long needs more height than it fills, and most of that is wanted above it.
+    return Camera(width, high, metres, max(height(rig) * 0.55, metres * 0.44))
 
 
 def _show(camera, title, frame):

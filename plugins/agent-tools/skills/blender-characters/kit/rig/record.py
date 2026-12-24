@@ -6,19 +6,22 @@ from dataclasses import asdict
 
 import bpy
 
+from kit.body.beast import Beast
 from kit.body.body import Body
 from kit.body.companion import Companion
 from kit.body.weapon import Weapon
 
 KEY = "figure"
+BODIES = {"person": Body, "beast": Beast}
 
 
 def write(rig, body, weapon, companion=None, open_hands=False, strapped=False):
-    rig[KEY] = json.dumps({"body": asdict(body), "weapon": weapon and asdict(weapon), "companion": companion and asdict(companion), "open_hands": open_hands, "strapped": strapped})
+    rig[KEY] = json.dumps({"kind": next(kind for kind, each in BODIES.items() if isinstance(body, each)), "body": asdict(body), "weapon": weapon and asdict(weapon), "companion": companion and asdict(companion), "open_hands": open_hands, "strapped": strapped})
 
 
 def body(rig):
-    return Body(**json.loads(rig[KEY])["body"])
+    known = json.loads(rig[KEY])
+    return BODIES[known.get("kind", "person")](**known["body"])
 
 
 def weapon(rig):

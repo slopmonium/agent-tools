@@ -7,7 +7,8 @@ from kit.commands.moves import hand_over
 from kit.face import mesh as face
 from kit.moves import neutral
 from kit.parts import gaze
-from kit.rig import armature, controls, record
+from kit.body.beast import Beast
+from kit.rig import armature, controls, paws, record
 
 def start(job):
     """A new file, with moves given by others if there are any."""
@@ -52,7 +53,10 @@ def _build(job):
     if character.modelled_face:
         armature.hang(face.build(f"{figure.name}_face", character.modelled_face, character.body), rig)
     record.write(rig, character.body, character.weapon, character.companion, character.open_hands, character.strapped)
-    controls.add(rig, character.body, character.weapon.second if character.weapon else 0.0, character.companion)
+    if isinstance(character.body, Beast):
+        paws.add(rig, character.body)
+    else:
+        controls.add(rig, character.body, character.weapon.second if character.weapon else 0.0, character.companion)
     rig.show_in_front = True
     return rig
 
