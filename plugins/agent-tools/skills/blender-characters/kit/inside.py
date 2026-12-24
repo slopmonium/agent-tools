@@ -7,9 +7,11 @@ from pathlib import Path
 sys.dont_write_bytecode = True
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
+from kit.body.beast import Beast
 from kit.commands import table
 from kit.commands.job import Job, Stop
 from kit.project import Place
+from kit.rig import record
 
 
 def main(request):
@@ -18,6 +20,8 @@ def main(request):
     job = Job(Place(Path(request["tools"])), options.get("name", ""), options)
     module, function = command.does.split(".")
     try:
+        if command.upright and isinstance(record.body(job.rig), Beast):
+            raise Stop(f"{command.name} knows only bodies that walk on two legs")
         getattr(importlib.import_module(f"kit.commands.{module}"), function)(job)
     except (Stop, FileNotFoundError, ValueError) as problem:
         job.say(problem)

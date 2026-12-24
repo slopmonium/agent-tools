@@ -4,7 +4,7 @@ import bpy
 import numpy as np
 
 from kit.moves import curves
-from kit.moves.carry import BLOW
+from kit.moves.acts import BLOW
 from kit.rig.controls import HOLDERS, path as where
 
 PLACE, ANGLE = 0.0015, 0.004 ## how far curves may be off: metres, and about half a degree

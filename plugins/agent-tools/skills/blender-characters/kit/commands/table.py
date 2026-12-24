@@ -13,31 +13,33 @@ class Command:
     opens: bool = True
     saves: bool = False
     draws: bool = False
+    ## Whether it knows only bodies that walk on two legs.
+    upright: bool = False
 
 
 COMMANDS = [
     Command("new", "write a script to begin a character from", "script.new", opens=False),
     Command("start", "build the .blend of a new character from its script", "body.start", opens=False),
     Command("remodel", "build model and skeleton again from the script, keeping the moves", "body.remodel", opens=False),
-    Command("take", "give it moves from a file of neutral moves", "moves.take", saves=True),
-    Command("borrow", "give it moves of another character", "moves.borrow", saves=True),
+    Command("take", "give it moves from a file of neutral moves", "moves.take", saves=True, upright=True),
+    Command("borrow", "give it moves of another character", "moves.borrow", saves=True, upright=True),
     Command("pose", "make the moves described in its characters/<name>_moves.py", "moves.pose", saves=True),
-    Command("give", "write its moves down as neutral moves", "moves.give"),
-    Command("roll", "stop weapon and fists from spinning, and land blows on the edge", "clean.calm", saves=True),
-    Command("untangle", "move arms and weapon apart where they go through things. Takes minutes for each move", "clean.apart", saves=True),
-    Command("reach", "keep arms from snapping straight where a hand should go further than it can", "clean.within_reach", saves=True),
-    Command("steady", "stop elbows from fidgeting, after untangle", "clean.even", saves=True),
-    Command("strap", "lay a shield along the forearm it is strapped to, after everything that moves the arm", "clean.strap", saves=True),
-    Command("settle", "let moves end exactly in the ready pose", "clean.settle", saves=True),
-    Command("touch", "tell which parts go through each other", "clean.touches"),
+    Command("give", "write its moves down as neutral moves", "moves.give", upright=True),
+    Command("roll", "stop weapon and fists from spinning, and land blows on the edge", "clean.calm", saves=True, upright=True),
+    Command("untangle", "move arms and weapon apart where they go through things. Takes minutes for each move", "clean.apart", saves=True, upright=True),
+    Command("reach", "keep arms from snapping straight where a hand should go further than it can", "clean.within_reach", saves=True, upright=True),
+    Command("steady", "stop elbows from fidgeting, after untangle", "clean.even", saves=True, upright=True),
+    Command("strap", "lay a shield along the forearm it is strapped to, after everything that moves the arm", "clean.strap", saves=True, upright=True),
+    Command("settle", "let moves end exactly in the ready pose", "clean.settle", saves=True, upright=True),
+    Command("touch", "tell which parts go through each other", "clean.touches", upright=True),
     Command("still", "tell which elbows and knees fidget, and how far planted weapons are off the ground", "clean.restless"),
     Command("look", "a picture of the figure from several sides", "show.look", draws=True),
-    Command("bends", "a picture of shoulder, elbow, hip and knee bent as far as they go", "show.bent", draws=True),
+    Command("bends", "a picture of shoulder, elbow, hip and knee bent as far as they go", "show.bent", draws=True, upright=True),
     Command("sheet", "a picture with frames of moves", "show.sheet", draws=True),
     Command("faces", "a picture of a modelled face with each of its expressions", "show.faces", draws=True),
     Command("film", "a GIF of moves", "show.film", draws=True),
     Command("measure", "put a ruler over a reference picture and read its widths and colours", "script.measure", opens=False),
-    Command("compare", "lay the model over a reference picture", "show.compare", draws=True),
+    Command("compare", "lay the model over a reference picture", "show.compare", draws=True, upright=True),
     Command("export", "write the .glb for the game", "ship.ship"),
 ]
 

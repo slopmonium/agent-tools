@@ -6,7 +6,7 @@ import os
 
 import bpy
 
-from kit.moves.carry import BLOW
+from kit.moves.acts import BLOW
 from kit.output import glb, joints
 from kit.output.paints import painted
 from kit.rig import record

@@ -6,7 +6,7 @@ from mathutils import Matrix, Vector
 from kit.axes import BACK, TURN
 from kit.body import standard
 from kit.moves import fingers, shoulders
-from kit.moves.carry import BLOW
+from kit.moves.acts import BLOW
 from kit.moves.neutral import FREE, HOLD, LAID, PAGES, SHRUG, SHUT, listed, placed
 from kit.rig import controls, record
 from kit.rig.controls import BOTH

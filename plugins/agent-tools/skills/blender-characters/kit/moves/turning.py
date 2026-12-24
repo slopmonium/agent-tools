@@ -9,7 +9,7 @@ After a full turn angles have to stay beyond it until the end of the move: use t
 ready pose instead of REST, which would unwind the turn."""
 import numpy as np
 
-from kit.moves.poses import _turned, track
+from kit.moves.poses import track, turned
 
 
 def circling(keys):
@@ -29,7 +29,7 @@ def tumbling(parts, hips, pitch, standing):
             if name in ("pelvis", "chest", "head") or name.startswith("sole"):
                 frames.append((frame, (value[0] + over[frame][0], *value[1:])))
                 continue
-            turn = np.array(_turned((over[frame][0], 0, 0)))
+            turn = np.array(turned((over[frame][0], 0, 0)))
             direction = name.endswith(("aim", "flat")) or name.startswith("elbow")
             frames.append((frame, tuple(turn @ value if direction else turn @ (value - (0, standing, 0)) + middle[frame])))
         result[name] = frames

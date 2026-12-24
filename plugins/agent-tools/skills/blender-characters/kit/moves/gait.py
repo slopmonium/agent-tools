@@ -115,24 +115,24 @@ class Gait:
         out = -sign * self.toe_out
         if share < self.stance:
             landing = self.toes * max(1 - share / 0.09, 0.0)
-            leaving = self.push * _smooth((share / self.stance - 0.52) / 0.48)
+            leaving = self.push * eased((share / self.stance - 0.52) / 0.48)
             height = self.sole + HEEL * np.sin(np.radians(landing))
             return (sign * self.width, height, self.stride * share - self.reach), (landing - leaving, out, 0.0)
         swing = (share - self.stance) / (1 - self.stance)
         behind = self.stride * self.stance - self.reach
         along = self.stride * (1 - self.stance) # as fast as the ground is
-        z = _between(behind, -self.reach, along * PULL, along, swing)
-        height = self.sole + self.lift * np.sin(np.pi * swing ** (np.log(0.5) / np.log(self.highest))) + HEEL * np.sin(np.radians(self.toes)) * _smooth((swing - 0.5) / 0.5)
-        pitch = -self.push - self.kick * np.sin(np.pi * min(swing / 0.55, 1.0)) + (self.push + self.toes) * _smooth((swing - 0.08) / 0.85)
+        z = between(behind, -self.reach, along * PULL, along, swing)
+        height = self.sole + self.lift * np.sin(np.pi * swing ** (np.log(0.5) / np.log(self.highest))) + HEEL * np.sin(np.radians(self.toes)) * eased((swing - 0.5) / 0.5)
+        pitch = -self.push - self.kick * np.sin(np.pi * min(swing / 0.55, 1.0)) + (self.push + self.toes) * eased((swing - 0.08) / 0.85)
         return (sign * self.width, float(height), float(z)), (float(pitch), out, 0.0)
 
 
-def _smooth(share):
+def eased(share):
     share = min(max(share, 0.0), 1.0)
     return share * share * (3 - 2 * share)
 
 
-def _between(start, end, from_speed, to_speed, t):
+def between(start, end, from_speed, to_speed, t):
     """A curve that begins and ends with these speeds."""
     return ((2 * t**3 - 3 * t * t + 1) * start + (t**3 - 2 * t * t + t) * from_speed
             + (3 * t * t - 2 * t**3) * end + (t**3 - t * t) * to_speed)

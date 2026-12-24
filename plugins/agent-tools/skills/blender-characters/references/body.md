@@ -48,7 +48,7 @@ After any change to it, look at `figure.py bends <name>`: the arm hanging, on th
 - Joints are called as a person's: `arm`, `fore`, `hand`, `fingers` are the front legs, `leg`, `shin`, `foot`, `toes` the hind ones. It walks on fingers and toes, so `foot` is the long bone from the heel, high above the floor, to the ball.
 - The skin is one mesh as well: rings from the tail to the neck, and legs that grow out of openings in its side, with `shapes/net.py`. Let the edge of an opening go halfway with the leg.
 - `rig/paws.py` adds the controls: `ctl_hand_*` and `ctl_foot_*` lie at the ball of each paw, so turning one lifts the heel. `ctl_body` moves the trunk over planted paws, `ctl_hips`, `ctl_chest` and `ctl_head` turn parts of it, and everything of its own is turned directly.
-- So far a beast can be started, remodelled, looked at and exported. `pose`, `reach`, `give`, `untangle`, `bends` and the others that work on moves know only two legs: move the controls by a script or by hand.
+- `pose`, `still`, `sheet`, `film` and `export` work on its moves, see "On four legs" in moves.md. The commands that mend arms and weapons (`reach`, `roll`, `untangle`, ...), and `take`, `give`, `borrow`, `bends` and `compare`, know only two legs and say so.
 
 ## A character script
 

@@ -5,6 +5,7 @@ import numpy as np
 from kit.rig import making
 
 AWAY = 0.35 ## how far behind an elbow and before a knee their controls are
+DIRECT = ("shoulder", "fingers", "toes") ## joints that are turned directly, besides those of its own
 TURNED = "jaw, ears, tail, toes, shoulders"
 ## Which control turns a joint, and how much of its turn the joint takes.
 TURNS = {"waist": ("ctl_chest", 0.5), "torso": ("ctl_chest", 1.0), "neck": ("ctl_head", 0.5), "head": ("ctl_head", 1.0)}
@@ -23,17 +24,23 @@ def add(rig, beast):
     # A joint copies a helper that lies as it does itself, so that nothing moves until a control does.
     places |= {f"help_{joint}": (control, *joints[joint], "", 0) for joint, control in turns.items()}
     own = [(name, "ring", 0.45) for name in beast.own]
-    making.build(rig, places, own + [(f"{joint}_{side}", "ring", 1.0) for joint in ("shoulder", "fingers", "toes") for side in "lr"], TURNED)
+    making.build(rig, places, own + [(f"{joint}_{side}", "ring", 1.0) for joint in DIRECT for side in "lr"], TURNED)
     _follow(rig, turns)
+
+
+def middle(joints):
+    """What the trunk turns about, between hips and neck. [joints] are {name: (place, where it points to)}."""
+    hips, neck = joints["hips"][0], joints["neck"][0]
+    return np.array((0, hips[1], (hips[2] + neck[2]) / 2))
 
 
 def _places(joints, size):
     """Name: parent, place, where it points to, the shape it is shown as and how large."""
     hips, waist, neck = joints["hips"], joints["waist"], joints["neck"]
-    middle = np.array((0, hips[0][1], (hips[0][2] + neck[0][2]) / 2))
+    around = middle(joints)
     result = {
         "ctl_root": ("", np.zeros(3), np.array((0, 0, -0.30 * size)), "floor", 0.60 * size),
-        "ctl_body": ("ctl_root", middle, middle + (0, 0.15 * size, 0), "ring", 0.42 * size),
+        "ctl_body": ("ctl_root", around, around + (0, 0.15 * size, 0), "ring", 0.42 * size),
         "ctl_hips": ("ctl_body", *hips, "ring", 0.20 * size),
         "help_spine": ("ctl_body", *waist, "", 0),
         "ctl_chest": ("help_spine", *waist, "chest", 0.22 * size),

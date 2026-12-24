@@ -85,6 +85,17 @@ What a swinging hand holds goes round with `pendulum(...)` from `moves/pendulum.
 
 An arm that swings: shoulders lead, the hand comes 1 or 2 frames after the opposite foot, what it holds 3 to 5 after. The hand hangs almost at the arm's full length. If it stays at one height or the elbow is as high as the shoulder, the arm looks nailed to the body.
 
+## On four legs
+
+The moves of a beast (`kit/body/beast.py`) are key poses too, with the same `Keyed`, `HIT` and `REST`, but with parts of their own, which `kit/moves/prowling.py` lists. Nothing has to exist before: in the move `ready`, `REST` is the way it was modelled.
+
+- Places are said as distances from where the beast stands: `"body": (0, -0.05, 0.1)` crouches and draws back while all paws stay put. `lean` turns all of it about its middle, `hips` and `chest` bend the back, and joints of its own (`jaw`, `tail_root`) go by their names. Raising the front with `lean` lifts the shoulders, so lower `body` too, or the front paws leave the ground.
+- `both("ear", keys)` does the same on both sides, `swaying(...)` swings around a value in whole rounds. Give each part of a tail a later `late` than the one before.
+- In a leap or a fall paws hang from the trunk: `carried(beast, paw, body, lean, further)` says where that is.
+- `kit/moves/pace.py` makes a walk, trot or gallop with paws that move exactly with the ground. Give the back keys of its own: in a gallop `hips` and `chest` open while the hind legs push, and fold while they come forward.
+- A bite is a wind-up with the jaw opening late, a snap that closes exactly on the blow, and a head that shakes afterward. Aim it at the height of a leg, not at the floor.
+- `pose` tells where a paw cannot reach its place or something is below the floor. `still` also finds knees that jolt. A hind paw lifted so high that its heel comes near the hip makes the knee flip over: lower it, or lift the heel less.
+
 ## Spins and somersaults
 
 Two keys on a circle are joined the short way, through the body, and a full turn looks to the figure like none at all. `kit.moves.turning` turns a few keys into one for each frame:

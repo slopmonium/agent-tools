@@ -3,7 +3,6 @@
 Blows become pose markers named "blow". The ground covered by a walk or run cycle is kept in
 the action's property "stride", in metres, and "loop" says whether it repeats. "planted" has the
 first and last frame of each time in which the weapon rests on the ground."""
-import bpy
 import numpy as np
 from mathutils import Matrix, Quaternion, Vector
 
@@ -11,13 +10,11 @@ from kit.axes import BACK, TURN
 from kit.body import standard
 from kit.body.companion import AXIS
 from kit.body.weapon import Weapon
-from kit.moves import blade, curves, elbows, fingers, shoulders
+from kit.moves import acts, blade, elbows, fingers, shoulders
 from kit.moves.neutral import FREE, HOLD, LAID, PAGES, SHRUG, SHUT, between, blend, listed, placed, places
 from kit.rig import controls, record
 from kit.rig.controls import BOTH, ELBOW_OUT, KNEE_OUT
 
-PLACE, ANGLE = 0.006, 0.012 ## how far curves may be off: metres, and about two degrees
-BLOW = "blow"
 AHEAD, UP = Vector((0, 0, -1)), Vector((0, 1, 0))
 WRIST_IN, WRIST_OUT, ROLL = np.radians(24), np.radians(34), np.radians(85)
 
@@ -34,44 +31,11 @@ def carry(rig, moves, follow_ups=None, clear=True):
             _begin_from(moves[title], moves[before]["frames"][frame])
     rig.animation_data_create()
     for title, move in moves.items():
-        action = _action(title)
-        action.use_fake_user, action.id_root = True, "OBJECT"
-        action["loop"] = move["loop"]
-        if "stride" in move:
-            action["stride"] = move["stride"]
-        if "left_blows" in move:
-            action["left_blows"] = True
-        if "planted" in move:
-            action["planted"] = [end for ends in move["planted"] for end in ends]
-        for frame in move["blows"]:
-            action.pose_markers.new(BLOW).frame = frame
         frames = move["frames"] if len(move["frames"]) > 1 else move["frames"] * 2
         clearing = clear and len(frames) > 2 and not move.get("planted")
         if clearing and weapon:
             _lead_weapon_around(frames, body, weapon, move["loop"])
-        _write(action, _channels(rig, body, weapon, frames, clearing, move["loop"]), move["keys"])
-        action.use_frame_range, action.frame_start, action.frame_end = True, 0, len(frames) - 1
-        action.use_cyclic = move["loop"]
-
-
-def _action(title):
-    old = bpy.data.actions.get(title)
-    if old:
-        bpy.data.actions.remove(old)
-    return bpy.data.actions.new(title)
-
-
-def _write(action, channels, keys):
-    for (bone, kind), values in channels.items():
-        values = np.array(values)
-        if kind == "rotation_quaternion":
-            for frame in range(1, len(values)): # both signs mean the same turn
-                if np.dot(values[frame], values[frame - 1]) < 0:
-                    values[frame] *= -1
-        # Even what stays at rest gets a key, or it would keep what another action did.
-        still = np.abs(values - values[0]).max() < 1e-4
-        chosen = [0] if still else curves.fit(values, keys, ANGLE if kind == "rotation_quaternion" else PLACE)
-        curves.write(action, controls.path(bone, kind), bone, values, chosen)
+        acts.written(title, _channels(rig, body, weapon, frames, clearing, move["loop"]), len(frames) - 1, move)
 
 
 def _channels(rig, body, weapon, frames, clearing, loops):

@@ -85,6 +85,10 @@ class FourLegs(unittest.TestCase):
         self.assertEqual(Beast().own, [])
         self.assertEqual(Beast(joints=Beast().joints | {"ear_r": ("head", (0, 1, 0), (0, 2, 0))}).own, ["ear_r", "ear_l"])
 
+    def test_commands_for_arms_say_that_they_are(self):
+        self.assertTrue(table.find("untangle").upright)
+        self.assertFalse(table.find("pose").upright)
+
 
 class Builds(unittest.TestCase):
     STRONG = Build(neck=1.2, chest=1.1, waist=1.1, hips=1.1, arms=1.3, forearms=1.3, thighs=1.2, calves=1.2)

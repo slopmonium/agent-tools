@@ -1,7 +1,9 @@
 """Gives moves to a character."""
 import bpy
 
+from kit.body.beast import Beast
 from kit.body.body import Body
+from kit.commands import beasts
 from kit.commands.job import READY, Stop
 from kit.moves import carry, fit, loops, neutral, poses, read, strapped
 from kit.rig import record
@@ -49,6 +51,9 @@ def pose(job):
         raise Stop(f"characters/{job.name}_moves.py has {', '.join(all_moves) or 'no moves'}")
     # The ready pose first, because the others start from it.
     titles = sorted(job.moves or all_moves, key=lambda title: title != READY)
+    if isinstance(record.body(job.rig), Beast):
+        beasts.pose(job, all_moves, titles)
+        return
     for title in titles:
         steps = all_moves[title]
         for step in steps if isinstance(steps, (list, tuple)) else [steps]:
