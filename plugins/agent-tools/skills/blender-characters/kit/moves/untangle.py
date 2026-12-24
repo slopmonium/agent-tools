@@ -8,6 +8,7 @@ result with touch.py."""
 import numpy as np
 from mathutils import Quaternion, Vector
 
+from kit.moves import chained
 from kit.moves.sheet import Sheet, at_rest, placed
 from kit.rig import record
 from kit.rig.anatomy import ITEM, LEFT_ITEM, TRUNK
@@ -140,18 +141,14 @@ class Untangler:
         return (first, STEADY), (second, EVEN)
 
     def _step(self, watched, busy, deep, damping):
-        count = len(self.sheet)
-        matrix = sum(weight * np.kron(each.T @ each, np.eye(COUNT)) for each, weight in self._evenness())
-        matrix = matrix + np.diag(self.firm.ravel() + damping * 0.05)
-        wanted = -(self.firm * self.changes).ravel()
-        for each, weight in self._evenness():
-            wanted -= weight * (each.T @ each @ self.changes).ravel()
+        even = sum(weight * each.T @ each for each, weight in self._evenness())
+        own = np.array([np.diag(firm + damping * 0.05) for firm in self.firm])
+        wanted = -self.firm * self.changes - even @ self.changes
         for row in busy:
             slopes = self._slopes(row, watched[row])
-            own = slice(row * COUNT, (row + 1) * COUNT)
-            matrix[own, own] += deep * (slopes.T @ slopes + 1e-7 * damping * np.eye(COUNT))
-            wanted[own] -= deep * slopes.T @ watched[row][1]
-        step = np.linalg.solve(matrix, wanted).reshape(count, COUNT)
+            own[row] += deep * (slopes.T @ slopes + 1e-7 * damping * np.eye(COUNT))
+            wanted[row] -= deep * slopes.T @ watched[row][1]
+        step = chained.solve(even, own, wanted)
         return step * min(1.0, 1.5 / max(np.abs(step).max(), 1e-9))
 
     def _slopes(self, row, watched):

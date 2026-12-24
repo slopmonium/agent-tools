@@ -24,12 +24,29 @@ from kit.body import standard
 from kit.body.body import ANKLE, Body, fitted
 from kit.body.build import Build
 from kit.commands import table
-from kit.moves import paths
+from kit.moves import chained, paths
 from kit.output import glb, joints
 from kit.parts import gaze
 from kit.reference import compare, drawing, measure
 
 OTHER = Body(bulk=0.9, size=1.1, head=1.1, neck=1.2, trunk=0.9, shoulders=1.1, upper_arm=1.1, forearm=1.1, thigh=1.2, shin=1.1)
+
+
+class Chained(unittest.TestCase):
+    """Equations taken frame by frame give what they give as a whole."""
+
+    def test_a_chain_and_a_loop_are_solved(self):
+        chance = np.random.default_rng(3)
+        for count, loops in ((8, False), (9, False), (3, False), (9, True)):
+            bends = np.diff(np.eye(count), n=2, axis=0)
+            if loops:
+                bends = np.vstack([bends, np.eye(count)[0] - np.eye(count)[-1]])
+            parts = chance.normal(size=(count, 4, 4))
+            own = parts @ parts.transpose(0, 2, 1) + np.eye(4)
+            even, wanted = 6 * bends.T @ bends, chance.normal(size=(count, 4))
+            found = chained.solve(even, own, wanted)
+            back = even @ found + np.einsum("nij,nj->ni", own, found)
+            np.testing.assert_allclose(back, wanted, atol=1e-9)
 
 
 class Proportions(unittest.TestCase):

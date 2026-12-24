@@ -129,7 +129,7 @@ Always in this order, `ready` before all others.
 | `still` | lists the elbows and knees that jolt although their hand or foot hardly moves, in which frames, elbows that go all the way around the arm, and how far a planted weapon is off the ground at worst. It changes nothing |
 | `reach` | hands slow down before the arm is straight and stay within its length. A left hand on the weapon brings the weapon closer. The first and last frames stay, so that moves still join: if one begins out of reach, change the pose before it |
 | `roll` | the weapon and fists roll the short way, and in a blow the edge leads |
-| `untangle` | moves arms and weapon apart with the smallest change that works. A few minutes for each move. It saves after every move |
+| `untangle` | moves arms and weapon apart with the smallest change that works. A minute for a short move, three or four for one of 200 frames. It saves after every move |
 | `steady` | elbows swing evenly around the line from shoulder to hand. After `untangle`, which finds them frame by frame. It says how much the worst jolt changed. Where a fast blow got worse, leave it out |
 | `strap` | only for shields: lays them along the forearm again. After everything that moves the arm |
 | `settle` | the end becomes exactly the ready pose. Moves that end elsewhere are left alone unless they are named |
