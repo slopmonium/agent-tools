@@ -96,6 +96,8 @@ A part is a `Piece(form, origin, follow, finish)`. `form` is a `Form` of points 
 - The inside of a mantle or skirt shows in motion. Give it a colour of the dress, not a dark one, or it looks like a hole.
 - Leave out what clothes always cover: `figure.body` takes `None` for the thighs under a long skirt and the trunk under a bodice. Nothing can poke through that is not there.
 - A single braid or tail hangs on one column of joints. Two cross each other, and its tip turns inside out, which shows as black.
+- Model a braid where it will lie: down from the nape, along the hood or the back, at the distance of its own thickness. `tresses.tail_sheet` puts the joints along the same path. One that begins further out leaves the head at a right angle and floats, whatever the engine does.
+- What lies under a braid should be flat. A hood has less cloth with `hoods.lowered(full=...)`.
 - An elbow that bends 90 degrees gets thin where weights are half and half. Keep that zone narrow on the inner side. Plates hide it.
 
 Look at a new part at `--size 700` from half, right and backhalf, and in a move that bends the joint it sits on.
