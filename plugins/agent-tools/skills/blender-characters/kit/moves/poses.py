@@ -24,7 +24,8 @@ the ready pose, by(x, y, z) is that much away from it. Parts left out stay at re
     elbow_l, elbow_r        directions the elbows point to
     shrug_l, shrug_r        degrees that a shoulder is up and ahead by itself, on top of how it goes along with its arm
     hang_l, hang_r          degrees of the joints of an arm that hangs free: the upper arm ahead and out, the elbow bent,
-                            the hand flopping ahead. It takes the place of hand, elbow and, where that has no keys, aim"""
+                            the hand flopping ahead. It takes the place of hand, elbow and, where that has no keys, aim
+    away                    metres that the whole body is away from where it stands, as in a leap back. All places are measured from there"""
 from dataclasses import dataclass, field
 
 import numpy as np
@@ -34,6 +35,9 @@ from kit.moves import hanging, level
 from kit.moves.neutral import FREE, HOLD, LAID, PAGES, SHRUG, SHUT, listed, places
 
 HANG = {"r": "hang_r", "l": "hang_l"} ## arms that are posed by their joints
+AWAY = "away"
+ADDED = (*HANG.values(), AWAY) ## what a pose can say beyond what is read from a frame
+PLACED = ("hips", "hand", "left", "item", "ball_l", "ball_r") ## the parts of a pose that are places
 REST, HIT = None, "hit"
 SHARP = 1.6 ## how much faster than the average of its way a part arrives at a HIT
 
@@ -103,16 +107,20 @@ def drawn(keyed, ready, body, weapon=None, strapped=False):
     `left_aim` says where the top of the shield looks, and the elbow goes where that is possible."""
     joints = _Joints(body, weapon, strapped)
     rest = joints.described(ready)
-    _check(keyed.keys, (*rest, *HANG.values()))
-    hanging_by = {name: track(keyed.keys[name], keyed.last, keyed.loop) for name in HANG.values() if name in keyed.keys}
-    at = hanging_by | {name: track([(key[0], _value(key[1], rest[name]), *key[2:]) for key in keyed.keys.get(name, [(0, REST)])], keyed.last, keyed.loop) for name in rest}
+    _check(keyed.keys, (*rest, *ADDED))
+    added = {name: track(keyed.keys[name], keyed.last, keyed.loop) for name in ADDED if name in keyed.keys}
+    at = added | {name: track([(key[0], _value(key[1], rest[name]), *key[2:]) for key in keyed.keys.get(name, [(0, REST)])], keyed.last, keyed.loop) for name in rest}
     frames, beyond = [], {}
     for number in range(keyed.last + 1):
-        frame, far = joints.posed(joints.hung({name: values[number] for name, values in at.items()}, keyed.keys), ready)
+        frame, far = joints.posed(_moved_away(joints.hung({name: values[number] for name, values in at.items()}, keyed.keys)), ready)
         frames.append(frame)
         _note(beyond, far, number)
     keys = keyed.main or sorted({key[0] for key in keyed.keys.get("hips", [(0,)])} | {0, keyed.last, *keyed.blows})
     return {"frames": frames, "keys": keys, "blows": keyed.blows, "loop": keyed.loop} | ({"stride": keyed.stride} if keyed.stride else {}) | ({"planted": keyed.planted} if keyed.planted else {}) | ({"left_blows": True} if keyed.left_blows else {}), beyond
+
+
+def _moved_away(of):
+    return of | {name: np.asarray(of[name]) + of[AWAY] for name in PLACED} if AWAY in of else of
 
 
 def _check(keys, known):

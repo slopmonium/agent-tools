@@ -191,6 +191,12 @@ class Moves(unittest.TestCase):
             bent.append(np.degrees((middle - root).angle(hand - middle)))
         self.assertTrue(np.allclose(bent, elbow, atol=1.0), np.abs(np.array(bent) - elbow).max())
 
+    def test_a_whole_body_can_be_away(self):
+        ready, way = read.pose(self.rig), (0.0, 0.0, 2.5)
+        here, away = (poses.drawn(poses.Keyed(4, keys), ready, self.body)[0]["frames"][2] for keys in ({}, {"away": [(0, way)]}))
+        for name in neutral.PLACES[1:]:
+            self.assertTrue(np.allclose(np.subtract(away[name][:3], here[name][:3]), way, atol=1e-4), name)
+
     def test_a_hand_on_the_weapon_has_a_reach_too(self):
         weapon, ready = record.weapon(self.rig), read.pose(self.rig)
         far = {"hold": [(0, 1)], "hand": [(0, (0.75, 1.0, -0.2))]}
