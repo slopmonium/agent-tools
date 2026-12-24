@@ -23,6 +23,12 @@ If a blow looks floaty, look at the frames around it before making it faster. Th
 
 Hands without a weapon take the same care: `aim` is then the side of the thumb, and `curl` opens and closes the fist. A push ends with open, stretched fingers, a throw goes from a fist to an open hand in the three frames of the blow.
 
+A hand goes on from the forearm and only the side of its thumb is asked for: right for a handle, wrong for a palm on the ground or a claw. With `laid` (or `left_laid`) at 1 it lies exactly as `aim` and `flat` say: fingers and claws point against `flat`, and the back of the right hand looks along `aim` x `flat`, that of the left the other way. Two helpers that take where the fingers point and where the back looks save much guessing. Blend `laid` in and out over 4 frames.
+
+On all fours the chest leans 80 to 100 degrees and the hips are as high as an arm is long. A gallop has the hands down for a sixth of a round, then the feet, which land ahead of where the hands were, and both move with the ground meanwhile. The head stays level.
+
+A long shaft must not run along the forearm: keep 25 degrees between them, also on the way from one pose to the next. In a spin its point trails the hand by about 60 degrees. If it points outward, its other end goes through the trunk.
+
 A heavy weapon leads and the body follows. It strikes first, while the figure is still in the air or up on its toes, and stays where it struck: key the hand from the weapon's head backwards, so that only the shaft tips over, and give the move `planted=[(first, last)]`, or the cleaning lifts it off the ground to make room for an arm. In the end `still` says how far its lowest point is from the ground in those frames. The front foot lands 5 or 6 frames after the blow, the back foot 2 later, and the hips sink 3 or 4 more. If all of it arrives in one frame, the blow looks light. Give the fast way down a key in every frame, or the hands take a short cut across the face.
 
 Arms are stretched when the blow lands, about 98 percent of their length, and bend only when the body comes down after it. With two hands on a hammer that takes shoulders above the hands and a flat shaft: a steep one leaves both elbows bent. Turning the chest toward the side of the second hand lengthens that arm as well. Keep the front knee back until then, or it hides the arms from the side.

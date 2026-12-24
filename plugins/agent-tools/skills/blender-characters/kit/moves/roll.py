@@ -1,7 +1,7 @@
 """Keeps weapons from spinning, and fists from jumping around the handle.
 
 A blade with two equal edges looks the same after half a turn, so of two such poses the closer
-one is right. In a blow it turns until its edge leads, and otherwise no more than it must. While it
+one is right. In a swing it turns until its edge leads, and otherwise no more than it must. While it
 is planted on the ground it stays as it is. A fist lies on the handle as the forearm wants, which can
 change at once when the arm passes along the weapon: it takes its time instead. All of this is
 measured as seen from outside."""
@@ -17,6 +17,7 @@ from kit.rig.controls import BOTH
 FULL = 2 * np.pi ## after which a fist looks the same
 STEP = np.radians(4)
 SLOW, FAST = 0.10, 0.33 ## of the fastest the tip goes: from where on the edge of a blow counts, and counts fully
+STABBED, SWUNG = 0.35, 0.65 ## how much of the way goes sideways: up to here an edge has nothing to lead, from there on it leads fully
 AROUND = 7 ## frames before and after a blow
 EDGE, OTHERWISE, END = 50.0, 0.05, 1000.0 ## how much the edge counts in a blow, and the old angle outside of it, and where moves meet or it is planted
 WEAPON_SMOOTH, FIST_SMOOTH = 40.0, 14.0
@@ -103,7 +104,9 @@ def _edge(places, sheet, reach):
     edges, aims = hands[:, :3, 0], hands[:, :3, 1]
     leading = np.arctan2((np.cross(edges, ways) * aims).sum(1), (edges * ways).sum(1))
     speeds = np.linalg.norm(ways, axis=1)
-    share = np.clip((speeds / max(speeds.max(), 1e-6) - SLOW) / (FAST - SLOW), 0, 1)
+    along = np.abs((aims * ways).sum(1)) / np.maximum(speeds, 1e-6)
+    sideways = np.sqrt(np.clip(1 - along**2, 0, 1))
+    share = np.clip((speeds / max(speeds.max(), 1e-6) - SLOW) / (FAST - SLOW), 0, 1) * np.clip((sideways - STABBED) / (SWUNG - STABBED), 0, 1)
     near = np.zeros(len(hands))
     for blow in sheet.blows:
         near[max(blow - sheet.first - AROUND, 0):blow - sheet.first + AROUND + 1] = 1

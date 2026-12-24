@@ -62,11 +62,11 @@ After any change to it, look at `figure.py bends <name>`: the arm hanging, on th
 | `gaze` | the drawn face |
 | `hair` | `scalp`, `short`, `lock`, `ribbon`, `braided_knot`, `as_one` |
 | `hands` | `gauntlets` (plates over a fist), `cuffs` |
-| `legs` | `creased` and `Stockings` for `figure.body`, `leg_plates`, `boots`, `heels`, `sabatons` |
+| `legs` | `creased`, `loose` and `Stockings` for `figure.body`, `leg_plates`, `boots`, `heels`, `sabatons` |
 | `armour` | `breastplate`, `gorget`, `pauldrons`, `elbows`, `bracers`, `sleeves` |
 | `cloth` | `jacket`, `shirt`, `sash`, `scarf`, `belt`, `skirt` (coat tails too), `tabard`, `tassets`, `cape` |
 | `robes` | `gown` (long skirt, `gown_sheet`), `mantle` (`mantle_sheet`), `wide_sleeves`, `bodice` and `worn`, `collar`, `brooch` |
-| `jackets` | `slipped` (off one shoulder), `wraps` |
+| `jackets` | `slipped` (off one shoulder), `cropped`, `wraps` |
 | `workwear` | `bib` and `tails` of an apron, `rolled_sleeves`, `shoulder_guard` |
 | `banners` | `torn` edges, `tied` |
 | `tresses` | `strand` and `falling` for hair to the waist, on a `sheet` of joints |
@@ -81,6 +81,11 @@ After any change to it, look at `figure.py bends <name>`: the arm hanging, on th
 | `coats` | `quilted` jacket, `padded_sleeves` |
 | `hoods` | `lowered`, lying on the back over a mantle or cape |
 | `weaves` | `diamonds` for the borders of cloth |
+| `spears`, `wings` | a winged spear with a ribbon, small feathered wings for weapons and boots |
+| `scarves`, `goggles` | a long scarf whose ends stream behind, goggles pushed up into the hair |
+| `claws` | `bone_claws` over the knuckles, which leave the fingers free |
+| `pelts` | `pelt` as a cape that swings, `forelegs` tied over the chest, `wolf_hood` |
+| `wrappings` | `arm_wraps`, and `torn_hem` and `tears` for ragged cloth |
 
 ## Writing a part
 
@@ -99,5 +104,8 @@ A part is a `Piece(form, origin, follow, finish)`. `form` is a `Form` of points 
 - Model a braid where it will lie: down from the nape, along the hood or the back, at the distance of its own thickness. `tresses.tail_sheet` puts the joints along the same path. One that begins further out leaves the head at a right angle and floats, whatever the engine does.
 - What lies under a braid should be flat. A hood has less cloth with `hoods.lowered(full=...)`.
 - An elbow that bends 90 degrees gets thin where weights are half and half. Keep that zone narrow on the inner side. Plates hide it.
+
+- `wrap` also asks a surface for places a little outside of 0 to 1. Clip before raising to a fractional power: a negative number gives points that are nowhere, and a spike shoots out of the figure.
+- Fur is a smooth sheet with few, grouped locks and a ragged edge. Many equal tufts look like scales. Its colours are close to grey, or it looks like a toy.
 
 Look at a new part at `--size 700` from half, right and backhalf, and in a move that bends the joint it sits on.
