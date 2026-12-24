@@ -5,8 +5,12 @@ the body answers: it sinks into each step, leans over the leg it stands on, and 
 
 What a character is like shows in the numbers. None of them should be near zero: a trunk that glides
 along over busy legs looks stiff. Arms are up to the character, with keys as in poses.py that go
-round. What they hold still before the body is `carried` by the chest. The left foot lands at the
+round. What hangs from the chest or is held before it is `carried` by it. The left foot lands at the
 start of a round and the right one in the middle.
+
+A body looks like one stiff piece while all of it turns at the same moment. `lag` sends the motion
+up from the hips to the chest and on to the head, and with `shrug` shoulders go with their arms.
+A hip that is too low bends the leg that carries all the time, which looks like creeping.
 
 The stride belongs to the speed it is played at: people take 1.7 to 2.2 steps a second when they walk
 and 2.6 to 3.2 when they run. Shorter strides shuffle."""
@@ -50,6 +54,10 @@ class Gait:
     nod: float = 1.0
     ## How much of the chest's turning and bending the head goes along with, a little later. 0 is fixed on the way ahead.
     follow: float = 0.3
+    ## How much later than the hips the chest turns, as a share of a round. The head is later by twice that again.
+    lag: float = 0.03
+    ## Degrees that each shoulder goes ahead and back with its arm. It also sinks and springs by half of it at every step.
+    shrug: float = 0.0
     ## Which way hips and chest are turned all the time.
     aside: float = 0.0
     ## How high the ball of a standing foot is above the ground: more in shoes with thick soles.
@@ -65,9 +73,10 @@ class Gait:
 
     def keyed(self, others, carried=None):
         """[others] are keys for the arms and whatever else goes along. [carried] are places and
-        directions that go with the chest, as {"left": place, "left_aim": direction}."""
+        directions that go with the chest, as {"left": place, "left_aim": direction}, or keys of
+        them for every frame, as from pendulum()."""
         at = np.arange(self.last) / self.last
-        round_, late, later = 2 * np.pi * at, 2 * np.pi * (at - 0.03), 2 * np.pi * (at - 0.09)
+        round_, late, later = 2 * np.pi * at, 2 * np.pi * (at - self.lag), 2 * np.pi * (at - 3 * self.lag)
         down = np.cos(2 * (round_ - 2 * np.pi * self.lowest))
         nod = np.cos(2 * (round_ - 2 * np.pi * (self.lowest + 0.05)))
         keys = {
@@ -76,6 +85,10 @@ class Gait:
             "chest": self._listed(self.lean - self.nod * nod, self.aside + self.turn * np.cos(late), self.bend * np.sin(late)),
             "head": self._listed(self.head + 0.6 * self.nod * np.cos(2 * (later - 2 * np.pi * self.lowest)), self.follow * self.turn * np.cos(later), self.follow * self.bend * np.sin(later)),
         }
+        if self.shrug:
+            sinks = -0.5 * self.shrug * np.cos(2 * (round_ - 2 * np.pi * (self.lowest + self.lag + 0.04)))
+            for side, sign in (("r", 1), ("l", -1)):
+                keys[f"shrug_{side}"] = self._listed(sinks, sign * self.shrug * np.cos(late))
         for name, value in (carried or {}).items():
             keys[name] = self._with_chest(name, value, keys)
         for side, sign, ahead in (("l", -1, 0.0), ("r", 1, 0.5)):
@@ -86,9 +99,10 @@ class Gait:
     def _with_chest(self, name, value, keys):
         """A direction turns with the chest. A place also goes where the hips go."""
         moves_too, result = not name.endswith(("aim", "flat")), []
+        each = dict(value) if isinstance(value, list) else dict.fromkeys(range(self.last), value)
         for (frame, (_pitch, turn, _bend)), (_frame, hips) in zip(keys["chest"], keys["hips"]):
             angle = np.radians(turn - self.aside)
-            x, y, z = value
+            x, y, z = each[frame]
             x, z = x * np.cos(angle) + z * np.sin(angle), z * np.cos(angle) - x * np.sin(angle)
             result.append((frame, (x + hips[0], y + hips[1] - self.height, z + hips[2] - self.forward) if moves_too else (x, y, z)))
         return result

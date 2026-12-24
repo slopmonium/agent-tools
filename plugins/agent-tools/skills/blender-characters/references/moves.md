@@ -72,6 +72,8 @@ Avoid it from the start:
 
 `Gait(stride=1.09, ...).keyed({"hand": [...], ...})` from `moves/gait.py` makes the feet, hips and chest of a walk or run, and the arms get keys that go round. A foot that carries weight moves exactly with the ground, so it cannot slide. Character is in the numbers: `bounce` and `sway` for weight, `twist` and `turn` for a stride from the hips, `lean`, `width`. For a run `stance` goes below a half, so that there is a moment in the air, `lowest` to about 0.16, and `lift` up with `highest` early.
 
+If someone says a walk looks stiff, loosening the arms is not enough. Look at three things, in this order. The leg that carries has to get nearly straight in the middle of its step (10 to 20 degrees at the knee): hips that are too low make every step a creep, so raise `height` until `pose` complains, then go 1 cm lower. The trunk must not turn as one piece: `lag` of 0.05 to 0.07 sends the motion up from the hips to chest and head, with 6 or 7 degrees of `drop` and `bend` for someone easy-going. And `shrug` of 8 lets the shoulders go with the arms, whose keys belong in `carried` then, so that they hang from the chest. In keys of other moves `shrug_l` and `shrug_r` are degrees up and ahead.
+
 `pose` says when a leg is too short. Then make `reach` or `stride` smaller, or the hips are pulled into a crouch and a run looks like a row of lunges.
 
 A free arm swings like a pendulum, with `pendulum(...)` from `moves/pendulum.py`. With keys only where it turns around it stops dead there, twice in a round, and the whole walk seems to stutter.

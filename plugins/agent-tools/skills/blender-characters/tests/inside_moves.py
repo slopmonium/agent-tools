@@ -91,6 +91,23 @@ class Moves(unittest.TestCase):
                 self.assertGreater(min(place[1] for place in places), 0.0)
             self.assertLess(places_differ(move["frames"][0], move["frames"][-1])[0], 1e-6)
 
+    def test_a_gait_moves_chest_and_shoulders_after_the_hips(self):
+        gait = Gait(1.4, height=0.86, twist=10, turn=10, lag=0.125, shrug=8)
+        keyed = gait.keyed({}, carried={"hand": pendulum(32, (0.3, 0.8, 0.1), (0.3, 0.8, 0.0), (0.3, 0.8, -0.1))})
+        turns = {name: [value[1] for _frame, value in keyed.keys[name]] for name in ("pelvis", "chest")}
+        self.assertEqual((int(np.argmin(turns["pelvis"])), int(np.argmax(turns["chest"]))), (0, 4))
+        self.assertEqual(int(np.argmax([value[1] for _frame, value in keyed.keys["shrug_r"]])), 4)
+        self.assertEqual(len(keyed.keys["hand"]), 32)
+
+    def test_a_shrug_moves_the_shoulder_and_can_be_read_back(self):
+        ready = read.pose(self.rig)
+        move, _beyond = poses.drawn(poses.Keyed(10, {"shrug_r": [(0, (12.0, -7.0))]}), ready, self.body)
+        carry.carry(self.rig, {"shrugged": move}, clear=False)
+        raised = read.pose(self.rig, "shrugged")
+        self.assertAlmostEqual(raised["raised_r"], 12.0, 0)
+        self.assertAlmostEqual(raised["ahead_r"], -7.0, 0)
+        self.assertAlmostEqual(raised["raised_l"], ready["raised_l"], 0)
+
     def test_a_hit_arrives_fast_and_stops_dead(self):
         track = poses.track([(0, (0.0,)), (10, (1.0,), poses.HIT), (20, (1.0,))], 20)[:, 0]
         self.assertGreater(track[10] - track[9], 0.12)

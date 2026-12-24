@@ -5,9 +5,9 @@ from mathutils import Matrix, Vector
 
 from kit.axes import BACK, TURN
 from kit.body import standard
-from kit.moves import fingers
+from kit.moves import fingers, shoulders
 from kit.moves.carry import BLOW
-from kit.moves.neutral import FREE, HOLD, LAID, PAGES, SHUT, listed
+from kit.moves.neutral import FREE, HOLD, LAID, PAGES, SHRUG, SHUT, listed, placed
 from kit.rig import controls, record
 from kit.rig.controls import BOTH
 
@@ -53,6 +53,16 @@ def _item(rig, control, origin):
     return listed(BACK @ control.matrix @ rig.data.bones[controls.ITEM].matrix_local.inverted() @ TURN @ Matrix.Translation(origin))
 
 
+def _shrug(rig, frame, at, sign, side):
+    """What a shoulder does beyond going along with its arm, in degrees up and ahead."""
+    bone = rig.pose.bones[f"shoulder_{side}"]
+    rest = (TURN.to_3x3().inverted() @ bone.bone.matrix_local.to_3x3()).to_quaternion()
+    chest, hand, elbow = placed(frame["chest"]), Vector(frame[f"hand_{side}"][:3]), Vector(frame[f"elbow_{side}"][:3])
+    shoulder, upright = chest @ (at[f"arm_{side}"] - at["torso"]), chest.to_3x3().inverted()
+    along = shoulders.along(upright @ (hand - shoulder), upright @ (elbow - shoulder).normalized())
+    return [whole - part for whole, part in zip(shoulders.told(rest @ bone.rotation_quaternion @ rest.inverted(), sign), along)]
+
+
 def _frame(rig, at):
     result = {}
     for name, (bone, origin) in CARRIERS.items():
@@ -64,6 +74,7 @@ def _frame(rig, at):
     for sign, side in standard.SIDES:
         result[f"curl_{side}"] = fingers.curl(rig, sign, side)
         result[LAID[side]] = float(_turned(rig, f"ctl_grip_{side}").rotation_difference(_turned(rig, f"ctl_hand_{side}")).angle < SAME)
+        result |= zip(SHRUG[side], _shrug(rig, result, at, sign, side))
     item = rig.pose.bones.get(controls.ITEM)
     for name, noted in ((FREE, controls.FREE), (PAGES, controls.PAGES), (SHUT, controls.SHUT)):
         result[name] = float(item[noted]) if item else 0.0
