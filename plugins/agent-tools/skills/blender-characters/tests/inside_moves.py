@@ -185,7 +185,7 @@ class Moves(unittest.TestCase):
         move, beyond = poses.drawn(poses.Keyed(32, {"hang_l": keys}, loop=True), read.pose(self.rig), self.body)
         self.assertLess(beyond.get("hand_l", (0.0, 0))[0], 0.005) # a warning comes that much before it is straight
         at, bent = self.body.places(), []
-        for frame in move["frames"]:
+        for frame in move["frames"][:-1]: # the last one is the first again
             root = neutral.placed(frame["chest"]) @ (Vector(at["arm_l"]) - Vector(at["torso"]))
             middle, hand = Vector(frame["elbow_l"][:3]), Vector(frame["hand_l"][:3])
             bent.append(np.degrees((middle - root).angle(hand - middle)))
