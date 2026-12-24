@@ -52,7 +52,7 @@ assert isinstance(record.body(rig), Beast), "the file remembers what kind of bod
 # Moves: paws stay where they are told, and what was written can be read again.
 from kit.commands import beasts
 from kit.moves import footing
-from kit.moves.pace import WALK, Pace
+from kit.moves.pace import WALK, Pace, joined, rounds
 from kit.moves.poses import HIT, REST, Keyed
 
 
@@ -105,3 +105,6 @@ for name in planted:
 assert bpy.data.actions["walk"]["stride"] == 0.5 and [marker.frame for marker in bpy.data.actions["bite"].pose_markers] == [12]
 beasts.pose(job, {"far": Keyed(10, keys={"body": [(0, (0, 0.4, 0))]})}, ["far"])
 assert "short of its place" in job.said[-1], "it tells when legs are too short"
+
+charge = joined({"body": [(0, (0, 0, 0)), (9, (0, -0.02, 0))]}, rounds(Keyed(4, keys={"body": [(0, (0, 0.01, 0)), (2, (0, 0.03, 0))]}, loop=True), 10, 2), {"body": [(20, (0, 0, 0))]})
+assert [key[0] for key in charge["body"]] == [0, 9, 10, 12, 14, 16, 20], "a pace goes round inside a longer move"

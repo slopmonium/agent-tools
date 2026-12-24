@@ -27,7 +27,9 @@ SOLE = "sole_"
 MOVED = {"away": "ctl_root", "body": "ctl_body", **{paw: f"ctl_{paw}" for paw in PAWS}} ## parts that are places, and their controls
 TURNING = {"lean": "ctl_body", "hips": "ctl_hips", "chest": "ctl_chest", "head": "ctl_head", **{SOLE + paw: f"ctl_{paw}" for paw in PAWS}}
 TOES = {"hand": "fingers", "foot": "toes"}
+## These are for a beast as tall as HOUND, and grow with its size.
 THICK = 0.03 ## metres that a paw rises by while its heel is up, so that it rolls over its toes instead of into the ground
+CLAWS = 2.0 ## how much longer toes are with their claws
 FOLLOWING, FURTHEST = 95.0, 30.0 ## degrees that a shoulder turns for each metre its paw goes, and at most
 
 
@@ -50,14 +52,17 @@ def drawn(keyed, beast, ready):
         raise ValueError(f"No part is called {', '.join(sorted(unknown))}. There are {', '.join(ready)}")
     at = {part: track([(key[0], value_of(key[1], rest), *key[2:]) for key in keyed.keys.get(part, [(0, REST)])], keyed.last, keyed.loop) for part, rest in ready.items()}
     for paw in PAWS:
-        at[paw][:, 1] += THICK * np.sin(np.radians(np.clip(-at[SOLE + paw][:, 0], 0, 90)))
+        at[paw][:, 1] += THICK * beast.size * np.sin(np.radians(np.clip(-at[SOLE + paw][:, 0], 0, 90)))
+    joints = beast.skeleton([])
     for side in "lr":
         for limb, toes in TOES.items():
             if f"{toes}_{side}" not in keyed.keys:
-                at[f"{toes}_{side}"] = _staying_down(at[f"{limb}_{side}"] + at["away"], at[f"{SOLE}{limb}_{side}"])
+                joint = joints[f"{toes}_{side}"]
+                long = CLAWS * float(np.linalg.norm(np.array(joint.to) - np.array(joint.at)))
+                at[f"{toes}_{side}"] = _staying_down(at[f"{limb}_{side}"] + at["away"], at[f"{SOLE}{limb}_{side}"], beast.size, long)
         if f"shoulder_{side}" not in keyed.keys:
             ahead = at["body"][:, 2] - at[f"hand_{side}"][:, 2]
-            at[f"shoulder_{side}"] = np.stack([np.clip(ahead * FOLLOWING, -FURTHEST, FURTHEST), 0 * ahead, 0 * ahead], axis=1)
+            at[f"shoulder_{side}"] = np.stack([np.clip(ahead * FOLLOWING / beast.size, -FURTHEST, FURTHEST), 0 * ahead, 0 * ahead], axis=1)
     return at
 
 
@@ -119,10 +124,13 @@ def swaying(last, middle, size, rounds=1, late=0.0, step=4):
     return [(frame, tuple(float(each) for each in middle + size * np.sin(2 * np.pi * (rounds * frame / last - late)))) for frame in range(0, last, step)]
 
 
-def _staying_down(place, sole):
-    """Toes lie flat while the heel comes up, as long as the paw is near the ground."""
-    down = 1.0 - smooth(0.03, 0.12, place[:, 1])
-    return np.stack([np.maximum(-sole[:, 0], 0.0) * down, 0 * down, 0 * down], axis=1)
+def _staying_down(place, sole, size, long):
+    """Toes lie flat while the heel comes up, as long as the paw is near the ground. Above it they
+    bend as far as they have to, so that [long] ones do not reach into it."""
+    lifted = np.maximum(-sole[:, 0], 0.0)
+    down = 1.0 - smooth(0.03 * size, 0.12 * size, place[:, 1])
+    room = np.degrees(np.arcsin(np.clip(place[:, 1] / long, 0.0, 1.0)))
+    return np.stack([np.maximum(lifted * down, lifted - room), 0 * down, 0 * down], axis=1)
 
 
 def _own(rig, bone):

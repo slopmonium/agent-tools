@@ -5,7 +5,11 @@ the ground, so it cannot slide. The trunk gets keys of its own, see prowling.swa
 
 Longer strides need a lower [stance], or a trunk that stretches: a leg covers stride x stance on the
 ground. WALK always has two or three paws down. In a GALLOP the hind paws push off together, and the
-front ones catch the trunk after a moment in the air."""
+front ones catch the trunk after a moment in the air.
+
+A charge or a leap with a run-up has a few rounds of a pace in the middle of it:
+
+    Keyed(200, keys=joined(windup, rounds(GALLOPING, 78, 3), recovery))"""
 from dataclasses import dataclass, field
 
 import numpy as np
@@ -67,3 +71,17 @@ class Pace:
         height = self.lift[pair] * np.sin(np.pi * swing ** (np.log(0.5) / np.log(self.highest)))
         pitch = -self.push - self.kick * np.sin(np.pi * min(swing / 0.6, 1.0)) + (self.push + self.toes) * eased((swing - 0.15) / 0.8)
         return (side, float(height), float(place)), (float(pitch), 0.0, 0.0)
+
+
+def rounds(loop, first, count):
+    """The keys of a loop that goes round [count] times from a frame on, for a move that does more than that."""
+    return {part: [(first + turn * loop.last + key[0], *key[1:]) for turn in range(count) for key in keys] for part, keys in loop.keys.items()}
+
+
+def joined(*stretches):
+    """The keys of one stretch of a move after the other."""
+    result = {}
+    for keys in stretches:
+        for part, more in keys.items():
+            result[part] = result.get(part, []) + more
+    return result

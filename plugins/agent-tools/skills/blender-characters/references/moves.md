@@ -93,6 +93,8 @@ The moves of a beast (`kit/body/beast.py`) are key poses too, with the same `Key
 - `both("ear", keys)` does the same on both sides, `swaying(...)` swings around a value in whole rounds. Give each part of a tail a later `late` than the one before.
 - In a leap or a fall paws hang from the trunk: `carried(beast, paw, body, lean, further)` says where that is.
 - `kit/moves/pace.py` makes a walk, trot or gallop with paws that move exactly with the ground. Give the back keys of its own: in a gallop `hips` and `chest` open while the hind legs push, and fold while they come forward.
+- A charge is one action with a few rounds of a gallop in the middle: `joined(windup, rounds(GALLOPING, first, 3), braking)`. The first keys of the braking have to follow on the last of the gallop.
+- Places are real metres. A beast three times as large needs offsets three times as large, while its degrees stay the same.
 - A bite is a wind-up with the jaw opening late, a snap that closes exactly on the blow, and a head that shakes afterward. Aim it at the height of a leg, not at the floor.
 - `pose` tells where a paw cannot reach its place or something is below the floor. `still` also finds knees that jolt. A hind paw lifted so high that its heel comes near the hip makes the knee flip over: lower it, or lift the heel less.
 
