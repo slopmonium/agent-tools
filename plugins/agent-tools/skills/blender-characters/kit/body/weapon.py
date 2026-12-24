@@ -6,6 +6,7 @@ from dataclasses import dataclass
 @dataclass(frozen=True)
 class Weapon:
     ## The stretch that must stay out of the body, and how thick it is there, in metres from the hand.
+    ## Below zero it begins behind the hand, as the shaft of a spear does.
     near: float = 0.20
     reach: float = 1.0
     thick: float = 0.03
@@ -13,3 +14,9 @@ class Weapon:
     edges: int = 2
     ## How far below the first hand the second holds it.
     second: float = 0.13
+
+    def past_the_hand(self):
+        """The stretches that could cut the arm which holds it: not those right beside the hand."""
+        if self.near >= 0:
+            return [(self.near + 0.12, self.reach)]
+        return [(0.32, self.reach), (self.near, -0.18)]

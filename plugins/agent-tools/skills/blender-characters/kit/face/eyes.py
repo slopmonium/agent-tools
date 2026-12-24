@@ -105,6 +105,8 @@ def _upper_lash(look, shades, face):
     line = line + out * (thick * 0.5 - 0.0007)[:, None]
     color = mix(shades.lash_soft, shades.ink, smooth(0.0, 0.30, along))
     parts = [ribbon(line, thick, [0.0002, 0.0004, 0.0008, 0.0012, 0.0022], color, [0.0004, 0.0016, 0.0022, 0.0022, 0.0002], lean=-0.45, ink=0.85, grows=(1.0, 0.06))]
+    if not look.eye.points:
+        return parts
     for at, reach, up, low in ((19, 0.0078, (0.62, 0.78), (0.45, -0.89)), (22, 0.0074, (0.80, 0.60), (0.70, -0.71))):
         aim = np.array(up) * (1 - down) + np.array(low) * down
         aim, reach = aim / np.linalg.norm(aim), reach * (1 - 0.42 * down)

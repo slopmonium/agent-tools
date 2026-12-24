@@ -23,6 +23,8 @@ one from rest, standing straight with arms down:
 These can be left out:
 
     curl_l, curl_r     1 for a fist, 0 for an open hand. The right one is closed, the left one while it holds
+    laid_l, laid_r     1 while a hand turns the way its place says, as on the ground, instead of going on
+                       from the forearm around a handle, 0 by default
     item_l, free       where the thing of the left hand is, and 1 while it is there instead of in the hand
     pages, shut        how many of its leaves are turned, and how far it is closed, 0 to 1"""
 import json
@@ -32,7 +34,8 @@ from mathutils import Matrix, Quaternion
 
 PLACES = ("root", "hips", "chest", "head", "hand_l", "hand_r", "foot_l", "foot_r", "elbow_l", "elbow_r", "knee_l", "knee_r")
 HOLD, FREE, PAGES, SHUT = "hold", "free", "pages", "shut"
-NUMBERS = (HOLD, FREE, PAGES, SHUT, "curl_l", "curl_r") ## what is no place
+LAID = {"l": "laid_l", "r": "laid_r"}
+NUMBERS = (HOLD, FREE, PAGES, SHUT, "curl_l", "curl_r", *LAID.values()) ## what is no place
 
 
 def load(path, fps):
@@ -75,7 +78,7 @@ def checked(title, move):
 def _whole(frame):
     """With everything that may be left out."""
     frame = {HOLD: 0.0} | frame
-    return {FREE: 0.0, PAGES: 0.0, SHUT: 0.0, "curl_l": frame[HOLD], "curl_r": 1.0, "item_l": frame["hand_l"]} | frame
+    return {FREE: 0.0, PAGES: 0.0, SHUT: 0.0, **dict.fromkeys(LAID.values(), 0.0), "curl_l": frame[HOLD], "curl_r": 1.0, "item_l": frame["hand_l"]} | frame
 
 
 def places(frame):

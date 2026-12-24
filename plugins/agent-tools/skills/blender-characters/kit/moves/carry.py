@@ -12,7 +12,7 @@ from kit.body import standard
 from kit.body.companion import AXIS
 from kit.body.weapon import Weapon
 from kit.moves import blade, curves, elbows, fingers
-from kit.moves.neutral import FREE, HOLD, PAGES, SHUT, between, blend, listed, placed, places
+from kit.moves.neutral import FREE, HOLD, LAID, PAGES, SHUT, between, blend, listed, placed, places
 from kit.rig import controls, record
 from kit.rig.controls import BOTH, ELBOW_OUT, KNEE_OUT
 
@@ -124,6 +124,8 @@ def _channels(rig, body, weapon, frames, clearing):
             pole = (shoulder + grip.translation) / 2 + _aside(elbow - shoulder, grip.translation - shoulder) * 0.5
             pose.move(f"ctl_elbow_{side}", pole - (at[f"fore_{side}"] + Vector((0, 0, ELBOW_OUT))))
             fist = reader[side].hold(shoulder, elbow, grip.translation, -grip.to_3x3().col[2])
+            if frame[LAID[side]] > 0:
+                fist = between(fist.to_4x4(), grip, frame[LAID[side]]).to_3x3()
             pose.turn(f"ctl_grip_{side}", _about(fist, at[f"grip_{side}"], Vector()))
             _raise_shoulder(pose, side, sign, chest.inverted() @ (grip.translation - shoulder), chest.inverted() @ (elbow - shoulder).normalized())
             for joint, degrees in fingers.bends(rig, frame[f"curl_{side}"], side).items():

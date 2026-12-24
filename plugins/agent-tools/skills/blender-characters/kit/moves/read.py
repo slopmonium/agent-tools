@@ -7,10 +7,11 @@ from kit.axes import BACK, TURN
 from kit.body import standard
 from kit.moves import fingers
 from kit.moves.carry import BLOW
-from kit.moves.neutral import FREE, HOLD, PAGES, SHUT, listed
+from kit.moves.neutral import FREE, HOLD, LAID, PAGES, SHUT, listed
 from kit.rig import controls, record
 from kit.rig.controls import BOTH
 
+SAME = 0.05 ## a hand that is turned this much like its control, in radians, was laid that way
 ## Neutral name: the bone that says how it is turned, and where it is measured from at rest.
 CARRIERS = {"root": ("ctl_body", "middle"), "hips": ("hips", "hips"), "chest": ("torso", "torso"), "head": ("head", "head")}
 CARRIERS |= {f"{part}_{side}": (f"ctl_{part}_{side}", f"{place}_{side}") for part, place in (("hand", "grip"), ("foot", "foot")) for side in "lr"}
@@ -43,6 +44,11 @@ def pose(rig, title="ready"):
     return move(rig, bpy.data.actions[title])["frames"][0]
 
 
+def _turned(rig, bone):
+    """How a bone is turned from its rest."""
+    return (rig.pose.bones[bone].matrix @ rig.data.bones[bone].matrix_local.inverted()).to_quaternion()
+
+
 def _item(rig, control, origin):
     return listed(BACK @ control.matrix @ rig.data.bones[controls.ITEM].matrix_local.inverted() @ TURN @ Matrix.Translation(origin))
 
@@ -57,6 +63,7 @@ def _frame(rig, at):
     result[HOLD] = float(rig.pose.bones["ctl_hand_l"][BOTH])
     for sign, side in standard.SIDES:
         result[f"curl_{side}"] = fingers.curl(rig, sign, side)
+        result[LAID[side]] = float(_turned(rig, f"ctl_grip_{side}").rotation_difference(_turned(rig, f"ctl_hand_{side}")).angle < SAME)
     item = rig.pose.bones.get(controls.ITEM)
     for name, noted in ((FREE, controls.FREE), (PAGES, controls.PAGES), (SHUT, controls.SHUT)):
         result[name] = float(item[noted]) if item else 0.0

@@ -25,6 +25,8 @@ class EyeShape:
     ## How heavy the upper lashes are, and how far they reach past the corner.
     lashes: float = 1.0
     wing: float = 1.0
+    ## Whether single lashes stand out at the outer corner. Without them, and with thin lids, a face looks like a man's.
+    points: bool = True
 
 
 @dataclass(frozen=True)
@@ -39,6 +41,24 @@ class MouthShape:
     ## Half its width, and how far its corners are raised when calm.
     wide: float = 9.3
     corners: float = 0.0
+
+
+@dataclass(frozen=True)
+class JawShape:
+    """Changes the lower part of the head, and everything on it. Nothing here is the slender jaw of a young woman."""
+    ## How much broader the jaw is, as a share, and the chin.
+    broad: float = 0.0
+    chin: float = 0.0
+    ## Metres that the chin is longer.
+    long: float = 0.0
+
+    def shaped(self, points):
+        """[points] are measured from the chin."""
+        x, y, z = np.asarray(points, float).T
+        wide = self.broad * np.exp(-((y - 0.020) / 0.020) ** 2) + self.chin * np.exp(-((y - 0.002) / 0.009) ** 2)
+        low = np.clip((0.050 - y) / 0.050, 0, 1)
+        front = np.clip((0.02 - z) / 0.06, 0, 1)
+        return np.stack([x * (1 + wide), y - self.long * low * low * (3 - 2 * low) * front, z], axis=1)
 
 
 @dataclass(frozen=True)
@@ -60,6 +80,7 @@ class FaceLook:
     eye: EyeShape = field(default_factory=EyeShape)
     brow: BrowShape = field(default_factory=BrowShape)
     mouth: MouthShape = field(default_factory=MouthShape)
+    jaw: JawShape = field(default_factory=JawShape)
 
     @property
     def middle(self):
