@@ -25,7 +25,7 @@ Hands without a weapon take the same care: `aim` is then the side of the thumb, 
 
 A hand goes on from the forearm and only the side of its thumb is asked for: right for a handle, wrong for a palm on the ground or a claw. With `laid` (or `left_laid`) at 1 it lies exactly as `aim` and `flat` say: fingers and claws point against `flat`, and the back of the right hand looks along `aim` x `flat`, that of the left the other way. Two helpers that take where the fingers point and where the back looks save much guessing. Blend `laid` in and out over 4 frames.
 
-On all fours the chest leans 80 to 100 degrees and the hips are as high as an arm is long. A gallop has the hands down for a sixth of a round, then the feet, which land ahead of where the hands were, and both move with the ground meanwhile. The head stays level.
+On all fours the chest leans 80 to 100 degrees and the hips are as high as an arm is long. A gallop has the hands down for a sixth of a round, then the feet, which land ahead of where the hands were, and both move with the ground meanwhile. The head stays level. A game that mixes walk and run by speed shows every pose in between, and with an upright walk that is a figure dragging itself along half kneeling. Film the change of pace in the game before you settle on such a run: either it gets moves that lead into and out of it, or the run stays upright.
 
 A long shaft must not run along the forearm: keep 25 degrees between them, also on the way from one pose to the next. In a spin its point trails the hand by about 60 degrees. If it points outward, its other end goes through the trunk.
 
