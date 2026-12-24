@@ -51,7 +51,7 @@ def _build(job):
     rig = armature.build("Rig", joints, figure)
     if character.modelled_face:
         armature.hang(face.build(f"{figure.name}_face", character.modelled_face, character.body), rig)
-    record.write(rig, character.body, character.weapon, character.companion, character.open_hands)
+    record.write(rig, character.body, character.weapon, character.companion, character.open_hands, character.strapped)
     controls.add(rig, character.body, character.weapon.second if character.weapon else 0.0, character.companion)
     rig.show_in_front = True
     return rig

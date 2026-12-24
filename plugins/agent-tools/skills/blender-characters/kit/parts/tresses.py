@@ -20,6 +20,13 @@ def sheet(length=0.62, columns=(38.0, 105.0, 142.0, 180.0, 218.0, 255.0, 322.0),
     return Sheet(title, "head", list(columns), result)
 
 
+def tail_sheet(path, title="hair"):
+    """One chain of joints along a braid or a tail that begins at the first place of [path], in heads'
+    measures. The joints lie inside it, so that it bends without being sheared."""
+    result = [(HIP_HEIGHT + 0.52 + CHIN[1] + up * HEAD_SIZE, 0.05, back * HEAD_SIZE, CHIN[2]) for _, up, back in path]
+    return Sheet(title, "head", [180.0], result)
+
+
 def strand(places, width, stuff="hair", depth=0.40, steps=14, shade=1.0, start=0.60, full=0.30, sharp=0.62, wave=0.0, turns=1.6, seed=0.0):
     """A long lock through places on the head, see hair.lock, that ends in a long point. [wave] is
     how far it swings to the sides, in degrees."""

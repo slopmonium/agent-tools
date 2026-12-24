@@ -9,7 +9,7 @@ import numpy as np
 from mathutils import Quaternion
 
 from kit.body.body import Body
-from kit.moves import carry, ends, fidgets, fit, ground, neutral, poses, reach, read, roll, steady, untangle
+from kit.moves import carry, ends, fidgets, fit, ground, neutral, poses, reach, read, roll, steady, strapped, untangle
 from kit.moves.gait import Gait
 from kit.moves.pendulum import pendulum
 from kit.moves.sheet import Sheet, at_rest
@@ -174,6 +174,30 @@ class Moves(unittest.TestCase):
             carry.carry(self.rig, {"held": move}, clear=False)
             elbows.append(read.pose(self.rig, "held")["elbow_l"][:3])
         self.assertLess(np.abs(np.subtract(*elbows)).max(), 0.01)
+
+    def shielded(self):
+        """A move with a shield on the left arm, which goes from the side to the front."""
+        keys = {"left": [(0, (-0.30, 1.00, -0.25)), (10, (0.05, 1.05, -0.45))], "left_aim": [(0, (0.0, 1.0, 0.0))], "elbow_l": [(0, (-0.8, -0.2, 0.4))]}
+        move, _beyond = poses.drawn(poses.Keyed(10, keys, blows=[8], left_blows=True), read.pose(self.rig), self.body, strapped=True)
+        carry.carry(self.rig, {"shielded": move}, clear=False)
+        return bpy.data.actions["shielded"]
+
+    def test_a_shield_stands_upright_when_it_is_asked_to(self):
+        for frame in read.move(self.rig, self.shielded())["frames"]:
+            fist = neutral.placed(frame["hand_l"]).to_3x3()
+            self.assertGreater(-fist.col[2].y, 0.97) # its top
+
+    def test_a_shield_lies_along_the_forearm(self):
+        action = self.shielded()
+        sheet = Sheet(self.rig, action)
+        sheet.values("ctl_elbow_l", "location")[:] += (0.0, 0.0, 0.25)
+        sheet.write("ctl_elbow_l", "location")
+        self.assertGreater(strapped.follow(self.rig, action), 5.0)
+        self.assertLess(strapped.follow(self.rig, action), 1.0)
+
+    def test_blows_can_land_with_the_left_hand(self):
+        self.assertTrue(read.move(self.rig, self.shielded())["left_blows"])
+        self.assertNotIn("left_blows", read.move(self.rig, bpy.data.actions["slash"]))
 
     def test_elbows_that_fidget_become_steady(self):
         action = bpy.data.actions["ready"].copy()

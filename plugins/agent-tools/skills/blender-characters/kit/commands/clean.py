@@ -2,8 +2,9 @@
 import bpy
 import numpy as np
 
-from kit.commands.job import READY
-from kit.moves import ends, fidgets, ground, reach, roll, solids, spans, steady, touch, untangle
+from kit.commands.job import READY, Stop
+from kit.moves import ends, fidgets, ground, reach, roll, solids, spans, steady, strapped, touch, untangle
+from kit.rig import record
 
 NEAR, TURNED = 0.08, 20.0 ## metres and degrees
 
@@ -54,6 +55,14 @@ def even(job):
     for action in job.actions():
         told = [f"{side} {before * 1000:.0f} and now {after * 1000:.0f}" for side, (before, after) in steady.calm(job.rig, action).items()]
         job.say(f"{action.name}: the worst jolt of an elbow in mm, {', '.join(told)}")
+
+
+def strap(job):
+    """A shield lies along the forearm again after that has moved."""
+    if not record.strapped(job.rig):
+        raise Stop(f"{job.name} has nothing strapped to an arm")
+    for action in job.actions():
+        job.say(f"{action.name}: the shield was up to {strapped.follow(job.rig, action):.0f} degrees away from the forearm")
 
 
 def settle(job):

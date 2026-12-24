@@ -25,6 +25,18 @@ def creased(metres=0.0028):
     return ease
 
 
+def loose(metres=0.024, gathered=-0.62):
+    """The ease of wide trousers for figure.body, which bag over boots that begin at [gathered]."""
+    def ease(part, degrees, place):
+        if part != "leg":
+            return np.zeros(np.shape(place))
+        lean = np.radians(degrees)
+        room = np.interp(place, [gathered - 0.05, gathered, gathered + 0.045, gathered + 0.16, -0.34, -0.18, -0.06, 0.0], [0.0, 0.002, 1.35, 1.0, 0.85, 0.8, 0.45, 0.10])
+        folds = 0.22 * np.sin(lean * 5 + np.asarray(place) * 30) * bump(place, gathered + 0.09, 0.07) + 0.20 * bump(place, -0.45, 0.05) * np.sin(np.asarray(place) * 120 + np.cos(lean)) * (0.5 - 0.5 * np.cos(lean))
+        return metres * (room + folds)
+    return ease
+
+
 def leg_plates(bulk):
     """Plates on the thigh, a knee cup with a wing, and greaves that show the calf."""
     b = bulk
@@ -248,3 +260,26 @@ def shin_guards(bulk, stuff="iron", border="trim", top=-0.065, low=-0.330):
         return around(degrees, width + 0.012, depth + 0.012 + 0.010 * bump(degrees, 0, 14), height, back)
     form = wrap(Pattern(lines(-1, 1, 11, -0.86, 0.86), lines(0, 1, 8, 0.06, 0.95), lambda u, v: border if abs(u) > 0.86 or v < 0.06 or v > 0.95 else stuff), plate, 0.006, lift=lambda u, v: np.where((np.abs(u) > 0.85) | (v < 0.07) | (v > 0.94), 0.0025, 0.0), back=False)
     return pair(Piece(form, "shin_r", SHIN_PLATE, "plate"))
+
+
+def leg_wraps(bulk, top=-0.060, low=-0.400, turns=7, stuff="pale", cord="leather"):
+    """Strips of cloth wound around the calves, held by a cord that crosses in front. They go into low boots()."""
+    b = bulk
+    leg = _shaft(b)
+    slant = lambda degrees: 0.5 * np.sin(np.radians(degrees) - 0.5)
+
+    def surface(degrees, along):
+        height = low + (top - low) * along
+        width, depth, back = leg(np.clip(height, -0.44, -0.04))
+        return around(degrees, width - 0.001, depth - 0.001, height, back)
+    us, vs = np.linspace(-180, 180, 21), np.linspace(0, 1, turns * 5 + 1)
+    u, v = np.meshgrid(us, vs)
+    shade = 1.0 - 0.20 * np.clip(((v * turns + slant(u)) % 1.0 - 0.58) / 0.42, 0, 1)
+    form = wrap(Pattern(us, vs, stuff), surface, lift=lambda degrees, along: 0.0055 * (1 - (along * turns + slant(degrees)) % 1.0) ** 1.5, shade=shade.ravel())
+    cords = Form()
+    for way in (-1, 1):
+        turn = np.linspace(0, 3 * 360, 49)
+        path = np.array([surface(np.array([degrees * way]), np.array([share]))[0] for degrees, share in zip(turn, np.linspace(0.10, 0.94, 49))])
+        path[:, [0, 2]] *= 1.10
+        cords.merge(sweep(path, 0.0048, cord, lambda p: (p[0], 0, p[2]), 0.8, [(1, 0), (0, 1), (-1, 0), (0, -1)]))
+    return pair(Piece(form, "shin_r", ANKLE_CLOTH), Piece(cords, "shin_r", ANKLE_CLOTH))

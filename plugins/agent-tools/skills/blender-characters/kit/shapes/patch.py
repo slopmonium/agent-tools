@@ -68,7 +68,7 @@ class Pattern:
 def wrap(pattern, surface, thick=0.0, lining=None, lift=None, shade=1.0, back=True):
     """Lays a pattern on surface(u, v). With [thick], it gets edges and a back made of [lining],
     or of the same stuff. Leave out a [back] that is never seen. [lift](u, v) raises places
-    off the surface."""
+    off the surface. [shade] is a number, one for each point, or a function of (u, v)."""
     flat, faces, kinds = pattern.cut()
     u, v = flat[:, 0], flat[:, 1]
     points = surface(u, v)
@@ -82,7 +82,9 @@ def wrap(pattern, surface, thick=0.0, lining=None, lift=None, shade=1.0, back=Tr
     face = faces[len(faces) // 2]
     if np.dot(np.cross(points[face[1]] - points[face[0]], points[face[2]] - points[face[0]]), normals[face[0]]) < 0.0:
         faces = [f[::-1] for f in faces]
-    if np.ndim(shade) == 0:
+    if callable(shade):
+        shades = np.broadcast_to(np.asarray(shade(u, v), float), len(points))
+    elif np.ndim(shade) == 0:
         shades = np.full(len(points), float(shade))
     else:
         shades = shade

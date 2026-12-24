@@ -14,6 +14,8 @@ the ready pose, by(x, y, z) is that much away from it. Parts left out stay at re
     left, left_aim, left_flat   the same for the left hand while it is free
     hold                    1 while the left hand holds the weapon too
     curl, left_curl         1 for a fist, 0 for an open hand at ease, below 0 stretched
+    laid, left_laid         1 while the hand lies the way its flat says, fingers away from it, as on the ground.
+                            Otherwise it goes on from the forearm, and only its aim counts
     free                    1 while the thing of the left hand floats, 0 while it is in the hand
     item, item_aim, item_flat   where it floats, and how it is turned
     pages, shut             how many of its leaves are turned, and how far it is closed, 0 to 1
@@ -25,7 +27,8 @@ from dataclasses import dataclass, field
 import numpy as np
 from mathutils import Matrix, Vector
 
-from kit.moves.neutral import FREE, HOLD, PAGES, SHUT, listed, places
+from kit.moves import level
+from kit.moves.neutral import FREE, HOLD, LAID, PAGES, SHUT, listed, places
 
 REST, HIT = None, "hit"
 SHARP = 1.6 ## how much faster than the average of its way a part arrives at a HIT
@@ -52,6 +55,8 @@ class Keyed:
     stride: float = None
     ## Pairs of frames, from and to, in which the weapon rests on the ground. Tools then leave it there.
     planted: list = field(default_factory=list)
+    ## Whether the blows land with what the left hand holds, such as a shield.
+    left_blows: bool = False
 
 
 @dataclass
@@ -67,14 +72,14 @@ TRUNK = {"hips", "pelvis", "chest"}
 MADE_OF = {
     "hips": TRUNK, "chest": TRUNK, "head": TRUNK | {"head"}, HOLD: {HOLD},
     "hand_r": {"hand", "aim", "flat"}, "elbow_r": TRUNK | {"hand", "elbow_r"}, "hand_l": {"left", "left_aim", "left_flat"}, "elbow_l": TRUNK | {"left", "elbow_l"},
-    "curl_r": {"curl"}, "curl_l": {"left_curl"}, FREE: {FREE}, PAGES: {PAGES}, SHUT: {SHUT}, "item_l": {"item", "item_aim", "item_flat", "left", "left_aim", "left_flat"},
+    "curl_r": {"curl"}, "curl_l": {"left_curl"}, LAID["r"]: {"laid"}, LAID["l"]: {"left_laid"}, FREE: {FREE}, PAGES: {PAGES}, SHUT: {SHUT}, "item_l": {"item", "item_aim", "item_flat", "left", "left_aim", "left_flat"},
     **{f"foot_{side}": {f"ball_{side}", f"sole_{side}"} for side in "lr"}, **{f"knee_{side}": TRUNK | {f"ball_{side}", f"sole_{side}"} for side in "lr"},
 }
 
 
-def altered(change, move, body, weapon=None):
+def altered(change, move, body, weapon=None, strapped=False):
     """[move] in the neutral format with the change, and what is beyond reach, as from drawn()."""
-    joints, last = _Joints(body, weapon), len(move["frames"]) - 1
+    joints, last = _Joints(body, weapon, strapped), len(move["frames"]) - 1
     was = [joints.described(frame) for frame in move["frames"]]
     _check(change.keys, was[0])
     at = {name: track([(key[0], _value(key[1], was[key[0]][name]), *key[2:]) for key in keys], last, move["loop"]) for name, keys in change.keys.items()}
@@ -86,11 +91,12 @@ def altered(change, move, body, weapon=None):
     return move | {"frames": frames}, beyond
 
 
-def drawn(keyed, ready, body, weapon=None):
+def drawn(keyed, ready, body, weapon=None, strapped=False):
     """The move in the neutral format, and how far beyond their reach hands and feet are at worst, as
     {"hand_r": (metres, frame), ...}. [ready] is the frame of the ready pose. The left hand holds the
-    [weapon] too where the move says so."""
-    joints = _Joints(body, weapon)
+    [weapon] too where the move says so. What it holds itself may be [strapped] to the forearm: then
+    `left_aim` says where the top of the shield looks, and the elbow goes where that is possible."""
+    joints = _Joints(body, weapon, strapped)
     rest = joints.described(ready)
     _check(keyed.keys, rest)
     at = {name: track([(key[0], _value(key[1], rest[name]), *key[2:]) for key in keyed.keys.get(name, [(0, REST)])], keyed.last, keyed.loop) for name in rest}
@@ -100,7 +106,7 @@ def drawn(keyed, ready, body, weapon=None):
         frames.append(frame)
         _note(beyond, far, number)
     keys = keyed.main or sorted({key[0] for key in keyed.keys.get("hips", [(0,)])} | {0, keyed.last, *keyed.blows})
-    return {"frames": frames, "keys": keys, "blows": keyed.blows, "loop": keyed.loop} | ({"stride": keyed.stride} if keyed.stride else {}) | ({"planted": keyed.planted} if keyed.planted else {}), beyond
+    return {"frames": frames, "keys": keys, "blows": keyed.blows, "loop": keyed.loop} | ({"stride": keyed.stride} if keyed.stride else {}) | ({"planted": keyed.planted} if keyed.planted else {}) | ({"left_blows": True} if keyed.left_blows else {}), beyond
 
 
 def _check(keys, known):
@@ -155,7 +161,8 @@ def track(keys, last, round_and_round=False):
 class _Joints:
     """Turns what a pose says into the places of joints on one body."""
 
-    def __init__(self, body, weapon=None):
+    def __init__(self, body, weapon=None, strapped=False):
+        self.strapped = strapped
         self.second = weapon.second if weapon else None
         places = {name: Vector(place) for name, place in body.places().items()}
         joints = body.skeleton([])
@@ -171,7 +178,7 @@ class _Joints:
         """A frame in the words of a pose."""
         at = places(frame)
         result = {"hips": at["hips"].translation[:], "pelvis": _degrees(at["hips"]), "chest": _degrees(at["chest"]), "head": _degrees(at["head"]), HOLD: (frame[HOLD],),
-                  "curl": (frame["curl_r"],), "left_curl": (frame["curl_l"],), FREE: (frame[FREE],), PAGES: (frame[PAGES],), SHUT: (frame[SHUT],)}
+                  "curl": (frame["curl_r"],), "left_curl": (frame["curl_l"],), "laid": (frame[LAID["r"]],), "left_laid": (frame[LAID["l"]],), FREE: (frame[FREE],), PAGES: (frame[PAGES],), SHUT: (frame[SHUT],)}
         item = at["item_l"]
         result |= {"item": item.translation[:], "item_aim": (-item.to_3x3().col[2])[:], "item_flat": item.to_3x3().col[1][:]}
         for side, prefix in (("r", ""), ("l", "left_")):
@@ -188,7 +195,7 @@ class _Joints:
         chest = _place(_turned(of["chest"]), hips @ self.waist)
         head = _place(_turned(of["head"]), chest @ self.neck)
         frame = {"root": ready["root"], "hips": listed(hips), "chest": listed(chest), "head": listed(head), HOLD: float(of[HOLD][0]),
-                 "curl_r": float(of["curl"][0]), "curl_l": float(of["left_curl"][0]), FREE: float(of[FREE][0]), PAGES: float(of[PAGES][0]), SHUT: float(of[SHUT][0])}
+                 "curl_r": float(of["curl"][0]), "curl_l": float(of["left_curl"][0]), LAID["r"]: float(of["laid"][0]), LAID["l"]: float(of["left_laid"][0]), FREE: float(of[FREE][0]), PAGES: float(of[PAGES][0]), SHUT: float(of[SHUT][0])}
         far = {}
         for side, name, prefix in (("r", "hand", ""), ("l", "left", "left_")):
             fist = _place(_aimed(Vector(of[f"{prefix}aim"]), Vector(of[f"{prefix}flat"])), of[name])
@@ -198,7 +205,10 @@ class _Joints:
                 frame["item_l"] = listed(_place(_aimed(Vector(of["item_aim"]), Vector(of["item_flat"])), of["item"])) if frame[FREE] > 0 else frame["hand_l"]
             hand = fist.translation if side == "r" else self._left_hand(fist, _place(_aimed(Vector(of["aim"]), Vector(of["flat"])), of["hand"]), of[HOLD][0])
             far[f"hand_{side}"] = max((hand - shoulder).length - self.upper - self.lower + 0.005, 0)
-            frame[f"elbow_{side}"] = _middle(shoulder, hand, self.upper, self.lower, Vector(of[f"elbow_{side}"]))
+            toward = Vector(of[f"elbow_{side}"])
+            if side == "l" and self.strapped:
+                toward = level.toward(shoulder, hand, self.upper, self.lower, toward, Vector(of["left_aim"]))
+            frame[f"elbow_{side}"] = _middle(shoulder, hand, self.upper, self.lower, toward)
             sole = _turned(of[f"sole_{side}"])
             foot = _place(sole, Vector(of[f"ball_{side}"]) - sole @ self.ball[side])
             frame[f"foot_{side}"] = listed(foot)

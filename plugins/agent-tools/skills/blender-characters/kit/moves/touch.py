@@ -5,7 +5,7 @@ import numpy as np
 from mathutils.bvhtree import BVHTree
 
 from kit.moves import spans
-from kit.rig import anatomy
+from kit.rig import anatomy, record
 
 PARTS = {"fingers": "hand", "tips": "hand", "thumb": "hand", "fore": "forearm", "roll": "forearm", "arm": "upper arm", "swing": "upper arm", "shoulder": "pauldron", "leg": "thigh", "foot": "shin", "toes": "shin", "item": "weapon", "neck": "head", "torso": "trunk", "waist": "trunk", "hips": "trunk"}
 
@@ -13,7 +13,7 @@ PARTS = {"fingers": "hand", "tips": "hand", "thumb": "hand", "fore": "forearm", 
 def look(rig, model, action):
     """Pairs of parts that touch, each with how many of its triangles do, by frame."""
     parts = _parts(rig, model)
-    pairs = [pair for pair in _pairs() if pair[0] in parts and pair[1] in parts]
+    pairs = [pair for pair in _pairs(record.strapped(rig)) if pair[0] in parts and pair[1] in parts]
     rig.animation_data.action = action
     found = {}
     for frame in range(int(action.frame_range[0]), int(action.frame_range[1]) + 1):
@@ -50,10 +50,10 @@ def _parts(rig, model):
     return result
 
 
-def _pairs():
+def _pairs(strapped):
     middle = ("trunk", "head")
     result = [("weapon r", part) for part in (*middle, *(f"{part} {side}" for part in ("upper arm", "forearm", "pauldron", "thigh", "shin") for side in "lr"))]
-    result += [("weapon l", part) for part in (*middle, "forearm l", *(f"{part} {side}" for part in ("upper arm", "pauldron", "thigh", "shin") for side in "lr"), "forearm r", "hand r")]
+    result += [("weapon l", part) for part in (*middle, *(() if strapped else ("forearm l",)), *(f"{part} {side}" for part in ("upper arm", "pauldron", "thigh", "shin") for side in "lr"), "forearm r", "hand r", "weapon r")]
     for own, other in (("l", "r"), ("r", "l")):
         for part in (f"forearm {own}", f"hand {own}"):
             result += [(part, thing) for thing in (*middle, f"upper arm {other}", f"pauldron {other}")]

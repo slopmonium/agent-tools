@@ -3,7 +3,7 @@ import bpy
 
 from kit.body.body import Body
 from kit.commands.job import READY, Stop
-from kit.moves import carry, fit, loops, neutral, poses, read
+from kit.moves import carry, fit, loops, neutral, poses, read, strapped
 from kit.rig import record
 
 FAR = 0.02 ## metres beyond its reach that a hand or foot may be asked to go without a word
@@ -53,6 +53,8 @@ def pose(job):
         steps = all_moves[title]
         for step in steps if isinstance(steps, (list, tuple)) else [steps]:
             _take_step(job, title, step)
+            if record.strapped(job.rig):
+                strapped.follow(job.rig, bpy.data.actions[title])
     _done(job, titles)
 
 
@@ -61,11 +63,11 @@ def _take_step(job, title, step):
     if isinstance(step, poses.Keyed):
         if READY not in bpy.data.actions:
             raise Stop(f"Key poses start from the move {READY}, which {job.name} does not have yet. Take or borrow one first.")
-        move, beyond = poses.drawn(step, read.pose(rig, READY), record.body(rig), record.weapon(rig))
+        move, beyond = poses.drawn(step, read.pose(rig, READY), record.body(rig), record.weapon(rig), record.strapped(rig))
     elif title not in bpy.data.actions:
         raise Stop(f"{title} changes a move that is there, but {job.name} has none of that name")
     elif isinstance(step, poses.Altered):
-        move, beyond = poses.altered(step, read.move(rig, bpy.data.actions[title]), record.body(rig), record.weapon(rig))
+        move, beyond = poses.altered(step, read.move(rig, bpy.data.actions[title]), record.body(rig), record.weapon(rig), record.strapped(rig))
     else:
         loops.swing(rig, bpy.data.actions[title], step)
         return

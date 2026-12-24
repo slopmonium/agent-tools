@@ -1,6 +1,6 @@
 """Writes the figure in the open file as glTF: one skeleton, one mesh on it and an animation for
 each move. A modelled face is a second mesh, with its expressions as morph targets. What a game has to know about moves goes along as "moves" in the extras of the skeleton's
-node: "blows" in seconds, "stride" in metres, "loop"."""
+node: "blows" in seconds, "stride" in metres, "loop", and "left_blows" if they land with the left hand."""
 import math
 import os
 
@@ -62,5 +62,7 @@ def _about_moves():
             about["blows"] = blows
         if "stride" in action:
             about["stride"] = float(action["stride"])
+        if "left_blows" in action:
+            about["left_blows"] = True
         result[action.name] = about
     return result

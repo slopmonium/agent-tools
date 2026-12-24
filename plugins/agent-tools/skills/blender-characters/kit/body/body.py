@@ -75,7 +75,8 @@ class Body:
         if self.is_standard:
             return points
         scale, shift = self._change(joint, parents)
-        return points * scale * self.size + np.asarray(shift) * (1.0 if joint.startswith("item") else self.size)
+        held = joint.startswith("item") or parents.get(joint.split("_")[0], "").startswith("item")
+        return points * scale * self.size + np.asarray(shift) * (1.0 if held else self.size)
 
     def _change(self, joint, parents):
         """Scale and shift of what moves with a joint, before [size]."""
@@ -91,8 +92,8 @@ class Body:
         part, side = (joint.split("_") + [""])[:2]
         if joint[-1].isdigit():
             parent = parents[part]
-            if parent == "head":
-                return self._change("head", {})
+            if parent == "head" or parent.startswith("item"):
+                return self._change(parent, {})
             # What hangs ends as high above the floor as it did, for the figure's height.
             tall, broad = (hips / HIP_HEIGHT, self.hips) if parent == "hips" else (top / old_top, self.shoulders)
             return (broad, tall, broad), (0, 0, 0)

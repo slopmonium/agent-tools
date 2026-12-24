@@ -19,6 +19,8 @@ class Character:
     weapon: object = None
     ## A book or the like on the left palm, which can leave it. See body/companion.py.
     companion: object = None
+    ## Whether what the left hand holds is strapped to the forearm too, like a shield. See moves/strapped.py.
+    strapped: bool = False
     ## Whether hands are modelled open, by figure.body, or which of them is: "l" or "r". Others are
     ## fists around a handle, which have a hole when there is none. A hand that is ever empty is better
     ## modelled open.

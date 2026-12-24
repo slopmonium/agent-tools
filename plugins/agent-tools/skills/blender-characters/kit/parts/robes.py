@@ -30,12 +30,12 @@ def gown_sheet(bulk, length=1.0, title="skirt"):
     return Sheet(title, "hips", [18.0 + 36.0 * column for column in range(10)], [(HIP_HEIGHT + 0.02 + (height - 0.02) * length, *rest) for height, *rest in rows], True)
 
 
-def gown(bulk, sheet, hem, start=0.0, end=360.0, stuff="cloth", inside="lining", border="trim", band=None, folds=11, out=0.0, flare=1.0, thick=0.006, seed=0.0, emblem=None, emblem_at=(0.5, 0.62), emblem_size=(0.07, 0.16), emblem_stuff="trim", columns=57):
+def gown(bulk, sheet, hem, start=0.0, end=360.0, stuff="cloth", inside="lining", border="trim", band=None, folds=11, out=0.0, flare=1.0, thick=0.006, seed=0.0, emblem=None, emblem_at=(0.5, 0.62), emblem_size=(0.07, 0.16), emblem_stuff="trim", columns=57, shade=1.0):
     """A skirt from the waist down. [hem] gives a height below the hips for degrees around, [start]
     and [end] the degrees of its two edges for a share of the way down, 0 to 1. They may pass each
     other in front, like a robe that is wrapped around. [band] is a second, broader border of
     another stuff above the first. An [emblem] lies where the share across and along say. More
-    [columns] make a jagged hem sharper."""
+    [columns] make a jagged hem sharper. [shade] is as for wrap()."""
     b = bulk
     rows = Profile([(0.09, 0.106 * b + 0.010, 0.086 * b + 0.010), (0.0, 0.133 * b, 0.111 * b), (-0.14, 0.160 * b, 0.144 * b), (-0.34, 0.196 * b, 0.188 * b, 0.010),
                     (-0.56, 0.232 * b, 0.235 * b, 0.025), (-0.80, 0.272 * b, 0.282 * b, 0.050)])
@@ -64,7 +64,7 @@ def gown(bulk, sheet, hem, start=0.0, end=360.0, stuff="cloth", inside="lining",
     pattern = Pattern(lines(0, 1, columns, 0.012, 0.988), vs, bordered)
     for polygon in emblem or []:
         pattern.mark([(emblem_at[0] + x * emblem_size[0], emblem_at[1] - y * emblem_size[1]) for x, y in polygon], emblem_stuff)
-    return [Piece(wrap(pattern, surface, thick, inside), "hips", hanging(sheet))]
+    return [Piece(wrap(pattern, surface, thick, inside, shade=shade), "hips", hanging(sheet))]
 
 
 def mantle_sheet(bulk, title="mantle", reach=0.34):

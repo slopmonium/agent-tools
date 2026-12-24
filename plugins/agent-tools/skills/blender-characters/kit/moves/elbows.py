@@ -77,8 +77,10 @@ class _Arms:
                 near, end = moved[1] + aim * (self.weapon.near + 0.12), moved[1] + aim * self.weapon.reach
                 for a, b, thick in left[:2]:
                     total += (np.clip(thick + self.weapon.thick - paths.apart(a, b, near, end), 0, None) ** 2)[:, None]
-                for a, b, thick in right[:2]:
-                    total += (np.clip(thick + self.weapon.thick - paths.apart(a, b, near, end), 0, None) ** 2)[None, :]
+                for start, last in self.weapon.past_the_hand():
+                    near, end = moved[1] + aim * start, moved[1] + aim * last
+                    for a, b, thick in right[:2]:
+                        total += (np.clip(thick + self.weapon.thick - paths.apart(a, b, near, end), 0, None) ** 2)[None, :]
             result[(slice(None), slice(None), *index)] = total + self._in_chest(left[1], chest)[:, None] + self._in_chest(right[1], chest)[None, :]
         return result
 

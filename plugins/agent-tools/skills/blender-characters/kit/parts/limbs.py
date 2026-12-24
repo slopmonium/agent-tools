@@ -166,8 +166,8 @@ def along_neck(points):
     return result | {joint: left * bent[joint] / above for joint in ("neck", "head")}
 
 
-def sleeve(bulk, ease, start, end, stuff, inside="lining", thick=0.005, lift=None, extra=(), rows=26):
+def sleeve(bulk, ease, start, end, stuff, inside="lining", thick=0.005, lift=None, extra=(), rows=26, shade=1.0):
     """Lies over the right arm between two places along it. Use pair() for both arms."""
     surface = arm(bulk)
-    form = wrap(Pattern(np.linspace(-180, 180, 21), lines(start, end, rows, *extra), stuff), lambda degrees, place: surface(degrees, place, ease), thick, inside, lift)
+    form = wrap(Pattern(np.linspace(-180, 180, 21), lines(start, end, rows, *extra), stuff), lambda degrees, place: surface(degrees, place, ease), thick, inside, lift, shade)
     return Piece(form, "arm_r", along_arm(bulk))

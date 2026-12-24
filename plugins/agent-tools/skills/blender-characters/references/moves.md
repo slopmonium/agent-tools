@@ -19,7 +19,15 @@ A move is an action. A marker named `blow` says when a hit lands. The properties
 4. **After it:** hips and chest sink 2 or 3 frames further while the weapon stays. That is where weight comes from.
 5. **Hold** the end for 8 to 15 frames, then come back slowly. Feet move while they carry no weight, never slide. If the effect of the blow lasts longer, the way back does too: one slow motion, neither a frozen pose nor several jolts.
 
+If a blow looks floaty, look at the frames around it before making it faster. The usual causes: the wind-up never stops, so nothing announces the blow. The weapon eases into the target. The body goes on drifting after the hit. What helps: hold the wind-up for 3 to 4 frames, stamp the front foot down 1 to 2 frames before the hit, drop the hips with it, let everything overshoot within 3 frames and spring back a little, then keep still for 6 to 10. A lunge covers its ground in the last frames before the hit, not during the wind-up. Judge it with an opponent in the picture and the freeze of the hit shown at its real length.
+
 Hands without a weapon take the same care: `aim` is then the side of the thumb, and `curl` opens and closes the fist. A push ends with open, stretched fingers, a throw goes from a fist to an open hand in the three frames of the blow.
+
+A hand goes on from the forearm and only the side of its thumb is asked for: right for a handle, wrong for a palm on the ground or a claw. With `laid` (or `left_laid`) at 1 it lies exactly as `aim` and `flat` say: fingers and claws point against `flat`, and the back of the right hand looks along `aim` x `flat`, that of the left the other way. Two helpers that take where the fingers point and where the back looks save much guessing. Blend `laid` in and out over 4 frames.
+
+On all fours the chest leans 80 to 100 degrees and the hips are as high as an arm is long. A gallop has the hands down for a sixth of a round, then the feet, which land ahead of where the hands were, and both move with the ground meanwhile. The head stays level.
+
+A long shaft must not run along the forearm: keep 25 degrees between them, also on the way from one pose to the next. In a spin its point trails the hand by about 60 degrees. If it points outward, its other end goes through the trunk.
 
 A heavy weapon leads and the body follows. It strikes first, while the figure is still in the air or up on its toes, and stays where it struck: key the hand from the weapon's head backwards, so that only the shaft tips over, and give the move `planted=[(first, last)]`, or the cleaning lifts it off the ground to make room for an arm. In the end `still` says how far its lowest point is from the ground in those frames. The front foot lands 5 or 6 frames after the blow, the back foot 2 later, and the hips sink 3 or 4 more. If all of it arrives in one frame, the blow looks light. Give the fast way down a key in every frame, or the hands take a short cut across the face.
 
@@ -92,6 +100,18 @@ A list of steps is done in order, such as `"ready": [READY, breathing()]`.
 
 A character's `companion` (`body/companion.py`, `parts/books.py`) is a book on the left palm that can leave it. `free` is 1 while it is in the air at `item`, turned by `item_aim` and `item_flat`. `pages` turns its leaves and `shut` closes it. What floats while its owner swings both arms has to stay out of the way: past the shoulder and still, or eyes follow it instead of the blow. On the way back it should not cross the face.
 
+## Shields
+
+A shield is strapped to the forearm as well, so a hand cannot turn it freely. Say `strapped=True` in the `Character`. Then in key poses:
+
+- `left_aim` is where its top points, mostly `(0, 1, 0)`. The elbow is put where the shield can stand like that, as near to `elbow_l` as possible. A shorter arrow counts less against `elbow_l`: where nobody cares how the shield leans, as in climbing, make it about 0.15 long, or the elbow may flip to the other side when two places suit the shield equally.
+- The face looks away from the forearm, square to it. To turn it to the front, move `left` across the body; to the side, move it out. `left_flat` only has to differ from `left_aim`.
+- To reach out with it, turn the chest (left shoulder ahead), or the arm is straight and the shield edge on.
+- Give the thighs room: a tall shield before a bent knee needs the hand at least 0.45 m ahead of the hips, and its top must not lean far forward, or its foot goes into the shin.
+- `left_blows=True` says that a move's blows land with the shield, so that a game draws its traces from there.
+
+What moves the arm afterwards (`untangle`, `steady`) takes the forearm away from the shield, so finish with `strap`, which lays it along the forearm again. `touch` does not count the shield and its own forearm. To plant it on the ground, keep `left` at the height of the hand above the shield's foot and `left_aim` upright.
+
 ## Cleaning
 
 Always in this order, `ready` before all others.
@@ -104,6 +124,7 @@ Always in this order, `ready` before all others.
 | `roll` | the weapon and fists roll the short way, and in a blow the edge leads |
 | `untangle` | moves arms and weapon apart with the smallest change that works. A few minutes for each move. It saves after every move |
 | `steady` | elbows swing evenly around the line from shoulder to hand. After `untangle`, which finds them frame by frame. It says how much the worst jolt changed. Where a fast blow got worse, leave it out |
+| `strap` | only for shields: lays them along the forearm again. After everything that moves the arm |
 | `settle` | the end becomes exactly the ready pose. Moves that end elsewhere are left alone unless they are named |
 
 `untangle` may turn the weapon again, so run `steady` and `roll` after it, then `touch` and `still`. If it cannot solve something, the pose is wrong: change the keys, usually by moving the hands 5 to 10 cm away from the body or turning the chest.

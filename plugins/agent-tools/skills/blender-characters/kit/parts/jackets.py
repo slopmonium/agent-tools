@@ -1,4 +1,4 @@
-"""A short jacket worn open that has slipped off the left shoulder, and wraps to wear under it."""
+"""Short jackets worn open, one of which has slipped off the left shoulder, and wraps to wear under it."""
 import numpy as np
 
 from kit.body.skin import smooth
@@ -51,15 +51,55 @@ def slipped(outline, bulk, stuff="cloth", border="trim", inside="lining", collar
     def made(degrees, along):
         return border if min(degrees - start, end - degrees) < 3.5 or along < 0.045 or 0.085 < along < 0.115 else stuff
     form = wrap(Pattern(lines(start, end, 45, start + 3.5, end - 3.5), lines(0, 1, 13, 0.045, 0.085, 0.115), made), body, 0.006, inside)
-    return [Piece(form, "torso", figure.on_trunk(b)), *_sleeves(b, stuff, border, inside), *_collar(b, collar)]
+    return [Piece(form, "torso", figure.on_trunk(b)), *gathered_sleeves(b, stuff, border, inside, (-0.045, 0.010), "accent"), *_collar(b, collar)]
 
 
-def _sleeves(b, stuff, border, inside):
-    """Roomy ones, gathered into a cuff below the elbow. The left one begins below the shoulder."""
+def cropped(outline, bulk, stuff="cloth", border="trim", inside="lining", hem=0.045, gap=20.0, stand=0.520):
+    """Ends above the belt with a knitted band, open in front by [gap] degrees to each side, wider
+    toward the neck, with a collar that stands up and falls open."""
+    b = bulk
+    tops = np.array([(0, 0.400), (30, 0.428), (50, 0.446), (75, 0.462), (120, 0.462), (180, 0.462)])
+
+    def edge(along):
+        return gap - 4 * np.sin(np.pi * along) + 9 * smooth(0.62, 1.0, along)
+
+    def body(across, along):
+        start = edge(along)
+        degrees = start + (360 - 2 * start) * across
+        turned = np.abs((degrees + 180) % 360 - 180)
+        top = np.interp(turned, tops[:, 0], tops[:, 1])
+        height = hem + (top - hem) * along
+        width, depth, back = outline(height)
+        # It bulges over the band, and lies flat on the shoulders.
+        loose = np.interp(along, [0, 0.10, 0.13, 0.26, 0.55, 0.85, 1.0], [0.024, 0.024, 0.030, 0.037, 0.028, 0.016, 0.010])
+        folds = 0.0036 * np.sin(np.radians(degrees) * 8 + height * 26) * np.interp(along, [0.12, 0.3, 1], [0, 1, 0.1])
+        away = 0.010 * smooth(0.10, 0.0, np.minimum(across, 1 - across)) * (1 - along * 0.5)
+        reach = loose + folds + away
+        return around(degrees, width + reach, depth + reach, height, back)
+
+    def made(across, along):
+        return border if min(across, 1 - across) < 0.014 or 0.115 < along < 0.135 else "knit" if along < 0.12 else stuff
+    ribs = lambda across, along: np.where(along < 0.12, 0.90 + 0.10 * np.sign(np.sin(across * 260)), 1.0)
+    form = wrap(Pattern(lines(0, 1, 49, 0.014, 0.986), lines(0, 1, 17, 0.115, 0.135), made), body, 0.006, inside, shade=ribs)
+    rows = np.array([(0.0, 0.098, 0.082, 0.004), (0.35, 0.082, 0.076, 0.006), (0.70, 0.086, 0.084, 0.012), (1.0, 0.098, 0.096, 0.018)])
+
+    def standing(degrees, along):
+        turned = np.abs(degrees - 180)
+        high = 0.440 + (stand - 0.440 + 0.020 * np.cos(np.radians(turned))) * along - 0.030 * smooth(70, 150, turned) * along
+        width, depth, back = (np.interp(along, rows[:, 0], rows[:, i]) for i in (1, 2, 3))
+        open_ = 1 + 0.16 * smooth(90, 150, turned) * along
+        return around(degrees, width * open_, depth * open_, high, back)
+    collar = wrap(Pattern(np.linspace(62, 298, 23), np.array([0, 0.35, 0.70, 0.90, 1.0]), lambda u, v: border if v > 0.9 or u < 68 or u > 292 else stuff), standing, 0.007, inside)
+    return [Piece(form, "torso", figure.on_trunk(b)), Piece(collar, "torso", figure.on_trunk(b)), *gathered_sleeves(b, stuff, border, inside)]
+
+
+def gathered_sleeves(b, stuff="cloth", border="trim", inside="lining", left=(0.085, 0.0), cuffs="knit"):
+    """Roomy ones, gathered into a cuff below the elbow. [left] is where the left one begins and how
+    much wider it is there, if it has slipped down."""
     cuff = -0.392
 
     def made(_degrees, place):
-        return border if place < -0.436 else "accent" if place < cuff else stuff
+        return border if place < -0.436 else cuffs if place < cuff else stuff
 
     def sleeve(start, slack):
         def ease(degrees, place):
@@ -71,7 +111,7 @@ def _sleeves(b, stuff, border, inside):
             gathered = 0.0040 * bump(place, -0.362, 0.030) * np.sin(lean * 7)
             return room + elbow + gathered
         return limbs.sleeve(b, ease, start, -0.448, made, inside, lift=lambda _u, v: np.where(v < cuff - 0.002, 0.0035, 0.0), extra=(cuff, cuff - 0.004, -0.436))
-    return [sleeve(0.085, 0.0), sleeve(-0.045, 0.010).mirrored()]
+    return [sleeve(0.085, 0.0), sleeve(*left).mirrored()]
 
 
 def _collar(b, stuff):

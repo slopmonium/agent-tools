@@ -18,7 +18,7 @@ LAYER = "Color"
 def build(title, look, body):
     """On a [body], as body/model.py builds the rest of it."""
     def place(points):
-        moved = placed(Form().add(points, [], [])).points + np.array(standard.origins(body.bulk)["head"])
+        moved = placed(Form().add(look.jaw.shaped(points), [], [])).points + np.array(standard.origins(body.bulk)["head"])
         return to_blender(body.reshape(moved, HEAD(moved), []))
     face = Face(look)
     calm = face.shaped()

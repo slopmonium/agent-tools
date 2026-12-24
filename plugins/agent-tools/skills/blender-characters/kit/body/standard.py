@@ -38,6 +38,8 @@ class Sheet:
     columns: list
     outline: list
     closed: bool = False
+    ## What it hangs around, seen from the middle of the body: a place on a weapon, for a ribbon tied there.
+    about: tuple = (0.0, 0.0, 0.0)
 
     def rows(self):
         return len(self.outline) - 1
@@ -45,7 +47,7 @@ class Sheet:
     def place(self, column, row):
         angle = np.radians(self.columns[column])
         height, width, depth, back = self.outline[row]
-        return np.array([np.sin(angle) * width, height, back - np.cos(angle) * depth])
+        return np.array([np.sin(angle) * width, height, back - np.cos(angle) * depth]) + self.about
 
     def joint(self, column, row):
         return f"{self.title}_{column}_{row}"
