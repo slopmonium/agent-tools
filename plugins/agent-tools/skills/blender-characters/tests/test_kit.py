@@ -24,6 +24,7 @@ from kit.body import standard
 from kit.body.body import ANKLE, Body, fitted
 from kit.body.build import Build
 from kit.commands import table
+from kit.moves import paths
 from kit.output import glb, joints
 from kit.parts import gaze
 from kit.reference import compare, drawing, measure
@@ -139,6 +140,28 @@ class Pictures(unittest.TestCase):
             picture = gaze.draw(gaze.Face((0.2, 0.5, 0.8), (0.1, 0.1, 0.2), look), skin, 64)
             np.testing.assert_allclose(picture[0, 0], skin, atol=0.01, err_msg=name)
             self.assertGreater(np.ptp(picture), 0.5)
+
+
+class Ways(unittest.TestCase):
+    """Something is in the way only near the end of a move."""
+
+    VALUES = np.arange(-2.0, 3.0)
+
+    def setUp(self):
+        self.cost = np.repeat(0.05 * self.VALUES[None] ** 2, 33, axis=0)
+        self.cost[24:31, :3] += 100.0
+
+    def way(self, loops):
+        return paths.through(self.cost, [self.VALUES], [self.VALUES], 0.45, loops)[:, 0]
+
+    def test_it_goes_around(self):
+        for loops in (False, True):
+            self.assertGreater(self.way(loops)[25:30].min(), 0.5)
+
+    def test_a_loop_ends_where_it_begins(self):
+        way = self.way(True)
+        self.assertAlmostEqual(way[0], way[-1])
+        self.assertLess(np.abs(np.diff(np.append(way, way[1]))).max(), 0.5)
 
 
 class Files(unittest.TestCase):

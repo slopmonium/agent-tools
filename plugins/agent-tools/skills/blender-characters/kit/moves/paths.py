@@ -26,6 +26,18 @@ def best(cost, axes, smooth):
     return np.array(at[::-1])
 
 
+def through(cost, choices, axes, smooth, loops=False):
+    """The best way as values out of [choices], one row for each kind, and softened. In a loop it ends
+    where it begins: it is looked for in three rounds after each other, and the middle one is taken."""
+    around = len(cost) - 1
+    at = best(np.concatenate([cost[:-1]] * 3 + [cost[-1:]]) if loops else cost, axes, smooth)
+    values = softened(np.stack([values[at[:, kind]] for kind, values in enumerate(choices)], axis=1))
+    if not loops:
+        return values
+    values = values[around:2 * around + 1]
+    return values + (values[0] - values[-1]) * np.linspace(0, 1, len(values))[:, None]
+
+
 def staying(axes, weights):
     """What it costs to be away from zero."""
     return sum(weight * values.reshape([-1 if each == axis else 1 for each in range(len(axes))]) ** 2 for axis, (values, weight) in enumerate(zip(axes, weights)))
