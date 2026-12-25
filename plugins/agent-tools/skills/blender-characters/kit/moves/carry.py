@@ -46,7 +46,8 @@ def _channels(rig, body, weapon, frames, clearing, loops):
     result, reader = {}, {side: _Hand(sign) for sign, side in standard.SIDES}
     last_free, second_hand = None, Vector((0, 0, (weapon or Weapon()).second))
     arms, companion = _arms(body, weapon, frames, clearing, loops), record.companion(rig)
-    for index, frame in enumerate(frames):
+    rows = list(enumerate(frames))
+    for index, frame in rows[:-1] * loops + rows: # a loop goes round once before it counts, so that fists begin as they end
         place = places(frame)
         for _sign, side in standard.SIDES:
             place[f"hand_{side}"].translation += arms[index]["shift"]
@@ -98,7 +99,7 @@ def _channels(rig, body, weapon, frames, clearing, loops):
                 pose.bend(f"{joint}_{side}", (0, 0, 1), degrees * sign)
         if companion:
             _carry_companion(pose, companion, place, frame, at["grip_l"])
-    return result
+    return {what: values[-len(frames):] for what, values in result.items()}
 
 
 def _carry_companion(pose, companion, place, frame, grip):

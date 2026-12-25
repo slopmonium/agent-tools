@@ -88,7 +88,11 @@ def _smoothed(old, period, weights, smooth, loops):
     count = len(old)
     even = np.diff(np.eye(count), axis=0)
     result = np.linalg.solve(np.diag(weights) + smooth * even.T @ even, weights * near)
-    return result + (result[0] - result[-1]) * np.linspace(0, 1, count) if loops else result
+    if not loops:
+        return result
+    # The same pose at both ends reads as different angles where the weapon's way went around something
+    open_by = _folded((old[-1] - old[0]) - (result[-1] - result[0]), period)
+    return result + open_by * np.linspace(0, 1, count)
 
 
 def _folded(angle, period):

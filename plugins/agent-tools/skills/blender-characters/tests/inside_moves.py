@@ -6,14 +6,14 @@ sys.path.insert(0, sys.argv[-1])
 
 import bpy
 import numpy as np
-from mathutils import Quaternion, Vector
+from mathutils import Matrix, Quaternion, Vector
 
 from kit.body.body import Body
 from kit.moves import carry, ends, fidgets, fit, ground, neutral, poses, reach, read, roll, steady, strapped, untangle
 from kit.moves.gait import Gait
 from kit.moves.hanging import swinging
 from kit.moves.pendulum import pendulum
-from kit.moves.sheet import Sheet, at_rest
+from kit.moves.sheet import Sheet, at_rest, placed
 from kit.rig import record
 from kit.rig.anatomy import ITEM
 
@@ -170,6 +170,32 @@ class Moves(unittest.TestCase):
     def test_rolling_never_takes_the_long_way(self):
         _before, weapon, _fist, _new_fist = roll.calm(self.rig, bpy.data.actions["slash"].copy())
         self.assertLess(np.abs(np.diff(weapon)).max(), 45)
+
+    def circling(self):
+        """A loop in which the weapon draws a circle in front of the hand, so the forearm has to roll."""
+        turns = [2 * np.pi * frame / 32 for frame in range(32)]
+        aims = [(frame, (0.8 * np.cos(turn), 0.8 * np.sin(turn), -0.6)) for frame, turn in enumerate(turns)]
+        move, _beyond = poses.drawn(poses.Keyed(32, {"hand": [(0, (0.3, 1.1, -0.35))], "aim": aims}, loop=True), read.pose(self.rig), self.body, record.weapon(self.rig))
+        carry.carry(self.rig, {"circling": move}, clear=False)
+        return bpy.data.actions["circling"]
+
+    def open_by(self, action):
+        """Degrees at worst between the first and the last frame of a loop, as one sees it: a sword looks the same after half a turn."""
+        sheet, seen = Sheet(self.rig, action), []
+        with at_rest(self.rig):
+            for row in (0, len(sheet) - 1):
+                sheet.show(row)
+                seen.append([Matrix(place).to_quaternion() for place in placed(self.rig, ("ctl_hand_r", "hand_r", "hand_l"))])
+        weapon, *fists = (np.degrees(first.rotation_difference(last).angle) for first, last in zip(*seen))
+        return max(min(weapon, abs(180 - weapon), 360 - weapon), *(min(fist, 360 - fist) for fist in fists))
+
+    def test_a_fist_ends_a_loop_as_it_began(self):
+        self.assertLess(self.open_by(self.circling()), 1.0)
+
+    def test_rolling_keeps_a_loop_closed(self):
+        action = self.circling()
+        roll.calm(self.rig, action)
+        self.assertLess(self.open_by(action), 1.0)
 
     def test_a_free_arm_slows_down_where_it_turns_around(self):
         places = np.array([place for _frame, place in pendulum(32, (-0.2, 0.9, 0.2), (-0.2, 0.8, 0.0), (-0.2, 0.9, -0.2), late=0)])

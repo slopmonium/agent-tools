@@ -71,7 +71,7 @@ Avoid it from the start:
 
 ## Walking and running
 
-`Gait(stride=1.09, ...).keyed({"hand": [...], ...})` from `moves/gait.py` makes the feet, hips and chest of a walk or run, and the arms get keys that go round. A foot that carries weight moves exactly with the ground, so it cannot slide. Character is in the numbers: `bounce` and `sway` for weight, `twist` and `turn` for a stride from the hips, `lean`, `width`. For a run `stance` goes below a half, so that there is a moment in the air, `lowest` to about 0.16, and `lift` up with `highest` early.
+`Gait(stride=1.09, ...).keyed({"hand": [...], ...})` from `moves/gait.py` makes the feet, hips and chest of a walk or run, and the arms get keys that go round. A foot that carries weight moves exactly with the ground, so it cannot slide. Character is in the numbers: `bounce` and `sway` for weight, `twist` and `turn` for a stride from the hips, `lean`, `width`. Someone small needs a smaller `heel`, or the feet land too high. For a run `stance` goes below a half, so that there is a moment in the air, `lowest` to about 0.16, and `lift` up with `highest` early.
 
 A move that travels, such as a leap back before a charge, takes `"away": [(0, (0, 0, 0)), (13, (0, 0, 2.8)), …]`: the whole body with all its places is that far away, in metres, so that hands and feet are still keyed as if it stood in the middle. If the game moves the body as well, both have to add up to where it should be.
 

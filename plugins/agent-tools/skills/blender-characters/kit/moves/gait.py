@@ -20,7 +20,7 @@ import numpy as np
 
 from kit.moves.poses import Keyed
 
-HEEL = 0.11 ## how far the heel is behind the ball of the foot
+HEEL = 0.11 ## how far the heel of an adult is behind the ball of the foot, in metres
 PULL = 0.4 ## how much of its speed a foot keeps when it leaves the ground. More would overstretch the leg
 
 
@@ -70,6 +70,8 @@ class Gait:
     push: float = 42.0
     kick: float = 18.0
     toe_out: float = 5.0
+    ## How far the heel is behind the ball: less for someone small.
+    heel: float = HEEL
 
     def keyed(self, others, carried=None):
         """[others] are keys for the arms and whatever else goes along. [carried] are places and
@@ -116,13 +118,13 @@ class Gait:
         if share < self.stance:
             landing = self.toes * max(1 - share / 0.09, 0.0)
             leaving = self.push * eased((share / self.stance - 0.52) / 0.48)
-            height = self.sole + HEEL * np.sin(np.radians(landing))
+            height = self.sole + self.heel * np.sin(np.radians(landing))
             return (sign * self.width, height, self.stride * share - self.reach), (landing - leaving, out, 0.0)
         swing = (share - self.stance) / (1 - self.stance)
         behind = self.stride * self.stance - self.reach
         along = self.stride * (1 - self.stance) # as fast as the ground is
         z = between(behind, -self.reach, along * PULL, along, swing)
-        height = self.sole + self.lift * np.sin(np.pi * swing ** (np.log(0.5) / np.log(self.highest))) + HEEL * np.sin(np.radians(self.toes)) * eased((swing - 0.5) / 0.5)
+        height = self.sole + self.lift * np.sin(np.pi * swing ** (np.log(0.5) / np.log(self.highest))) + self.heel * np.sin(np.radians(self.toes)) * eased((swing - 0.5) / 0.5)
         pitch = -self.push - self.kick * np.sin(np.pi * min(swing / 0.55, 1.0)) + (self.push + self.toes) * eased((swing - 0.08) / 0.85)
         return (sign * self.width, float(height), float(z)), (float(pitch), out, 0.0)
 
