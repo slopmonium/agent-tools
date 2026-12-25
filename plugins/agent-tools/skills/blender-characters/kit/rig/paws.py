@@ -3,6 +3,7 @@ hips, chest and head turn on their own, and jaw, ears, tail and the like are tur
 import numpy as np
 
 from kit.rig import making
+from kit.rig.armature import editing
 
 AWAY = 0.35 ## how far behind an elbow and before a knee their controls are
 DIRECT = ("shoulder", "fingers", "toes") ## joints that are turned directly, besides those of its own
@@ -26,6 +27,11 @@ def add(rig, beast):
     own = [(name, "ring", 0.45) for name in beast.own]
     making.build(rig, places, own + [(f"{joint}_{side}", "ring", 1.0) for joint in DIRECT for side in "lr"], TURNED)
     _follow(rig, turns)
+    # The neck goes wherever its control does, so that a head can be drawn into a shell.
+    # Blender holds on to a bone that is attached to its parent.
+    with editing(rig):
+        rig.data.edit_bones["neck"].use_connect = False
+    making.copy(rig, "neck", "COPY_LOCATION", "help_neck")
 
 
 def middle(joints):

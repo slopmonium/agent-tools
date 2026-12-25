@@ -47,6 +47,10 @@ assert ends("fore_l")[1] > bends["fore_l"], "elbows bend backward"
 assert ends("shin_l")[1] < bends["shin_l"], "knees bend forward"
 moved("ctl_hand_r", (0, -0.05, 0.10))
 assert np.abs(ends("hand_r") - planted["hand_r"] - np.tile((0, -0.05, 0.10), 2)).max() < 2e-3, "a paw follows its control"
+was = {name: ends(name) for name in ("torso", "neck", "head")}
+moved("ctl_head", (0, 0.05, 0))
+assert np.abs(ends("torso") - was["torso"]).max() < 1e-3, "the trunk stays when the neck slides into it"
+assert all(np.abs(ends(name) - was[name] - np.tile((0, 0.05, 0), 2)).max() < 2e-3 for name in ("neck", "head")), "and the head goes along"
 assert isinstance(record.body(rig), Beast), "the file remembers what kind of body it is"
 
 # Moves: paws stay where they are told, and what was written can be read again.

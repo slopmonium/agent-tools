@@ -89,7 +89,7 @@ An arm that swings: shoulders lead, the hand comes 1 or 2 frames after the oppos
 
 The moves of a beast (`kit/body/beast.py`) are key poses too, with the same `Keyed`, `HIT` and `REST`, but with parts of their own, which `kit/moves/prowling.py` lists. Nothing has to exist before: in the move `ready`, `REST` is the way it was modelled.
 
-- Places are said as distances from where the beast stands: `"body": (0, -0.05, 0.1)` crouches and draws back while all paws stay put. `lean` turns all of it about its middle, `hips` and `chest` bend the back, and joints of its own (`jaw`, `tail_root`) go by their names. Raising the front with `lean` lifts the shoulders, so lower `body` too, or the front paws leave the ground.
+- Places are said as distances from where the beast stands: `"body": (0, -0.05, 0.1)` crouches and draws back while all paws stay put. `lean` turns all of it about its middle, `hips` and `chest` bend the back, and joints of its own (`jaw`, `tail_root`) go by their names. `nape` slides the neck and the head out of the trunk or, along +Z, into it. Raising the front with `lean` lifts the shoulders, so lower `body` too, or the front paws leave the ground.
 - `both("ear", keys)` does the same on both sides, `swaying(...)` swings around a value in whole rounds. Give each part of a tail a later `late` than the one before.
 - In a leap or a fall paws hang from the trunk: `carried(beast, paw, body, lean, further)` says where that is.
 - `kit/moves/pace.py` makes a walk, trot or gallop with paws that move exactly with the ground. Give the back keys of its own: in a gallop `hips` and `chest` open while the hind legs push, and fold while they come forward.

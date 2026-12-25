@@ -6,6 +6,7 @@ poses.py, with HIT, REST and by(), but name other parts:
     hips, chest, head   degrees that these turn further. The head keeps its direction when the chest turns
     hand_l, hand_r      metres that a front paw is away from where it stands
     foot_l, foot_r      the same for the hind paws
+    nape                metres that the neck slides out of the trunk with the head, as a tortoise's does. Into it is +Z
     sole_hand_l, ...    degrees that a paw turns about its ball. -50 about X lifts the heel, and the toes stay down
     away                metres that all of it, paws too, is away from where it stands
     jaw, ear_l, ...     degrees that any other joint turns against the one it hangs from
@@ -24,7 +25,7 @@ from kit.rig import paws
 
 PAWS = ("hand_l", "hand_r", "foot_l", "foot_r")
 SOLE = "sole_"
-MOVED = {"away": "ctl_root", "body": "ctl_body", **{paw: f"ctl_{paw}" for paw in PAWS}} ## parts that are places, and their controls
+MOVED = {"away": "ctl_root", "body": "ctl_body", "nape": "ctl_head", **{paw: f"ctl_{paw}" for paw in PAWS}} ## parts that are places, and their controls
 TURNING = {"lean": "ctl_body", "hips": "ctl_hips", "chest": "ctl_chest", "head": "ctl_head", **{SOLE + paw: f"ctl_{paw}" for paw in PAWS}}
 TOES = {"hand": "fingers", "foot": "toes"}
 ## These are for a beast as tall as HOUND, and grow with its size.
