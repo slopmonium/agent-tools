@@ -73,6 +73,7 @@ def parser():
         parts[name].add_argument("--size", type=int, default=size, help="pixels of one picture")
     parts["bends"].add_argument("--size", type=int, default=300, help="pixels of one picture")
     parts["look"].add_argument("--move", help="stand as in the first frame of this")
+    parts["look"].add_argument("--bare", action="store_true", help="without what breaks off in a fight, see Character.shell")
     parts["sheet"].add_argument("--count", type=int, default=8, help="frames of each move")
     parts["film"].add_argument("--pace", type=float, default=1.0, help="0.5 for half speed")
     parts["compare"].add_argument("drawing")

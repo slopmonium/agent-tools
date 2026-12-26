@@ -12,6 +12,7 @@ from kit.body.companion import Companion
 from kit.body.weapon import Weapon
 
 KEY = "figure"
+SHELL = "shell" ## what marks the mesh of what breaks off, which a game finds among its extras too
 BODIES = {"person": Body, "beast": Beast}
 
 
@@ -53,7 +54,12 @@ def rig():
 
 
 def model(rig):
-    return next(thing for thing in rig.children if thing.type == "MESH" and not thing.data.shape_keys)
+    return next(thing for thing in rig.children if thing.type == "MESH" and not thing.data.shape_keys and SHELL not in thing)
+
+
+def shell(rig):
+    """What breaks off, or None. See Character.shell."""
+    return next((thing for thing in rig.children if SHELL in thing), None)
 
 
 def face(rig):

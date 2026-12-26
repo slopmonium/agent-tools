@@ -1,5 +1,5 @@
 """Writes the figure in the open file as glTF: one skeleton, one mesh on it and an animation for
-each move. A modelled face is a second mesh, with its expressions as morph targets. What a game has to know about moves goes along as "moves" in the extras of the skeleton's
+each move. A modelled face is a second mesh, with its expressions as morph targets, and what breaks off is one too. What a game has to know about moves goes along as "moves" in the extras of the skeleton's
 node: "blows" in seconds, "stride" in metres, "loop", and "left_blows" if they land with the left hand."""
 import math
 import os
@@ -23,7 +23,7 @@ def export(path, paint, front="+Z", names=None):
     os.makedirs(os.path.dirname(os.path.abspath(path)), exist_ok=True)
     was = rig.rotation_euler.z
     own = {name: rig[name] for name in rig.keys()} # what the file knows for itself is of no use to a game
-    with painted(paint, record.model(rig), record.face(rig)) as copies:
+    with painted(paint, record.model(rig), record.face(rig), record.shell(rig)) as copies:
         rig[MOVES] = _about_moves()
         for name in own:
             del rig[name]

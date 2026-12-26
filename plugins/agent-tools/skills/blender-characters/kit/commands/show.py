@@ -11,7 +11,7 @@ from kit.rig import record
 
 def look(job):
     move = job.move or ("ready" if "ready" in bpy.data.actions else None)
-    job.say(preview.look(job.picture("look.png"), tuple(job.views), move, job.size))
+    job.say(preview.look(job.picture("look.png"), tuple(job.views), move, job.size, not job.bare))
 
 
 def bent(job):

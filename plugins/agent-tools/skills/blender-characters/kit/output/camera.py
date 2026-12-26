@@ -17,15 +17,15 @@ VIEWS = {"front": 0, "half": 35, "left": 90, "back": 180, "backhalf": 145, "righ
 class Camera:
     """Frames are RGBA rows from the top, 0 to 255."""
 
-    def __init__(self, width, height, metres, middle=1.0, outline=True):
+    def __init__(self, width, height, metres, middle=1.0, outline=True, shell=True):
         """[metres] is how much of the world fits into the height, [middle] the height above the
-        floor in the middle of the picture."""
+        floor in the middle of the picture. Without its [shell], what breaks off is left out."""
         self.rig, self.scene = record.rig(), bpy.context.scene
-        shown, self.face = [record.model(self.rig)], record.face(self.rig)
+        shown, self.face = [each for each in (record.model(self.rig), shell and record.shell(self.rig)) if each], record.face(self.rig)
         if self.face: # its colours are painted on its points, so the body needs the same to be shown
             paint = Painted()
-            shown = [paint.put_on(shown[0]), paint.put_on_face(self.face)]
-            self.face = shown[1]
+            shown = [*(paint.put_on(each) for each in shown), paint.put_on_face(self.face)]
+            self.face = shown[-1]
         self.middle = middle
         data = bpy.data.cameras.new("preview")
         data.type, data.clip_end = "ORTHO", FAR * 2

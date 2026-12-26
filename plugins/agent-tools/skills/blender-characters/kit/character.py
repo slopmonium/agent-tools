@@ -11,6 +11,9 @@ class Character:
     palette: dict
     ## A function that gives all Pieces. It is called inside Blender's Python, but needs no Blender.
     pieces: object
+    ## Another such function for what breaks off or falls away in a fight, None for most. It becomes a mesh of
+    ## its own on the same skeleton, which a game can hide.
+    shell: object = None
     ## A Beast for what walks on four legs.
     body: Body | Beast = Body()
     ## How strong or slight, at the same skeleton.

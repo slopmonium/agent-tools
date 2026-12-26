@@ -13,11 +13,11 @@ LEAPING = 1.42 ## the same in a move, which may go ahead by a part of it
 CLOSE = 0.34 ## metres of a picture of the face
 
 
-def look(path, views=("front", "half", "left", "back"), move=None, size=420):
+def look(path, views=("front", "half", "left", "back"), move=None, size=420, shell=True):
     """The figure from several sides, once with plain colours and once with light on its shape.
     Without a move it stands as it was modelled."""
     upright = height(record.rig()) > length(record.rig())
-    camera = _camera(size, round(size * (1.35 if upright else 0.90)), 1.25)
+    camera = _camera(size, round(size * (1.35 if upright else 0.90)), 1.25, shell=shell)
     if move:
         _show(camera, move, 0)
     else:
@@ -74,11 +74,11 @@ def film(path, titles, views=("half", "backhalf"), size=420, rate=30, pace=1.0):
     return pictures.film(frames, path, 1 / rate, names)
 
 
-def _camera(width, high, share, long=LONG):
+def _camera(width, high, share, long=LONG, shell=True):
     rig = record.rig()
     metres = max(height(rig) * share, length(rig) * long * high / width)
     # Something long needs more height than it fills, and most of that is wanted above it.
-    return Camera(width, high, metres, max(height(rig) * 0.55, metres * 0.44))
+    return Camera(width, high, metres, max(height(rig) * 0.55, metres * 0.44), shell=shell)
 
 
 def _show(camera, title, frame):

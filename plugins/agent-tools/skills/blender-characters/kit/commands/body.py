@@ -50,6 +50,10 @@ def _build(job):
     if character.companion:
         joints |= character.companion.joints(joints)
     rig = armature.build("Rig", joints, figure)
+    if character.shell:
+        shell = model.build(f"{figure.name}_shell", character.shell(), character.body, character.build, character.sheets, character.palette)
+        shell[record.SHELL] = True
+        armature.hang(shell, rig)
     if character.modelled_face:
         armature.hang(face.build(f"{figure.name}_face", character.modelled_face, character.body), rig)
     record.write(rig, character.body, character.weapon, character.companion, character.open_hands, character.strapped)

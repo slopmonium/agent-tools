@@ -129,7 +129,9 @@ def _lay_face(mesh, face_points, corners):
 
 def _material(name, stuff):
     """Shown with its painted shade."""
-    material = bpy.data.materials.get(name) or bpy.data.materials.new(name)
+    if name in bpy.data.materials: # the shell is made of the same as the body
+        return bpy.data.materials[name]
+    material = bpy.data.materials.new(name)
     linear, last = _linear(stuff.color), stuff.second or stuff
     material["paint"], material["glow"] = stuff.color, stuff.glow
     material["second_paint"], material["second_glow"] = last.color, last.glow

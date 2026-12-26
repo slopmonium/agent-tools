@@ -12,9 +12,9 @@ LAYER = "Color"
 
 
 @contextmanager
-def painted(paint, model, face=None):
-    """Copies of the body and of the modelled face, if there is one."""
-    copies = [paint.put_on(model)] + ([paint.put_on_face(face)] if face else [])
+def painted(paint, model, face=None, shell=None):
+    """Copies of the body, and of the modelled face and the shell, if there are any."""
+    copies = [paint.put_on(each) for each in (model, shell) if each] + ([paint.put_on_face(face)] if face else [])
     try:
         yield copies
     finally:
@@ -63,6 +63,9 @@ class Materials:
 
     def _plain(self, old):
         """The exporter only understands a surface without anything clever before it."""
+        known = next((plain for plain, before, _name in self._renamed if before == old), None)
+        if known: # body and shell share it
+            return known
         name = old.name
         old.name = f"{name} in Blender"
         plain = bpy.data.materials.new(name)
