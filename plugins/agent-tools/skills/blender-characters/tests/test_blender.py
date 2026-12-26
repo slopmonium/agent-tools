@@ -49,6 +49,9 @@ class Example(unittest.TestCase):
     def test_the_body_is_one_skin_that_bends_well(self):
         self.inside("inside_body.py")
 
+    def test_combed_hair_is_one_calm_surface(self):
+        self.inside("inside_hair.py", empty=True)
+
     def test_turns_go_around_the_body(self):
         self.inside("inside_turning.py")
 

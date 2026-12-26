@@ -24,6 +24,7 @@ What makes a character read like those of current anime action games, and how th
 - A base combed from the parting or crown (`hair.scalp`, `hair.short`), and over it locks (`hair.lock`): thick at the root, widest at a third, ending in a curved point.
 - Large, medium and small, never evenly spaced or equally long. The gaps between the tips of the fringe are what people recognise. A few thin strands leave the outline.
 - Normals of locks lean 60% toward one round shape (`hair.as_one`), or every lock gets its own patch of light. Knots and buns keep their own.
+- Every lock gets an ink line, also a flat one, so many thin locks look busier than a few thick ones. For calm hair that is combed to a knot use one surface, `hair.drawn_back`. If a dark crease runs across it, the hairline runs toward the knot somewhere: `hair.folds` says where.
 - The colour must be light enough to tell locks apart in shade. Very dark hair merges into one blot: raise it until the locks show.
 - Fringe ends above the eyes, unless the engine can draw eyes through hair.
 

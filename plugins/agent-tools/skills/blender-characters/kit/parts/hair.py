@@ -50,26 +50,70 @@ def tuft(path, width, outward, stuff="hair", depth=0.42, steps=8, shade=1.0, sta
 
 
 def scalp(hairline, knot, reach=0.92, columns=72, rows=9):
-    """Hair combed from the hairline, given as (degrees, height), to a knot."""
-    knot = unit((np.asarray(knot, float) - MIDDLE) / ROUND)
-    around, heights = np.array(hairline).T
-
-    def surface(degrees, along):
-        turned = np.abs((degrees + 180) % 360 - 180)
-        up = np.clip((np.interp(turned, around, heights) - MIDDLE[1]) / ROUND[1], -1, 1)
-        level, angle = np.sqrt(1 - up * up), np.radians(degrees)
-        root = np.stack([np.sin(angle) * level, up, -np.cos(angle) * level], axis=-1)
-        gap = np.arccos(np.clip(root @ knot, -1, 1))[:, None]
-        t = along[:, None]
-        at = (np.sin((1 - t) * gap) * root + np.sin(t * gap) * knot) / np.sin(gap)
-        column = np.rint(degrees / 360 * columns).astype(int)
-        strands = np.where(column % 2 == 0, 1.0, 0.0) * 0.0035 * np.sqrt(np.sin(np.pi * np.clip(along, 0.02, 1)))
-        return MIDDLE + at * (ROUND + 0.002 + strands[:, None])
-    us = np.linspace(-180, 180, columns + 1)
-    form = wrap(Pattern(us, np.linspace(0, reach, rows), "hair"), surface)
+    """Hair combed from the hairline, given as (degrees, height), to a knot, in clear ridges."""
+    ridge = lambda degrees: np.where(np.rint(degrees / 360 * columns).astype(int) % 2 == 0, 1.0, 0.0)
+    risen = lambda along: np.sqrt(np.sin(np.pi * np.clip(along, 0.02, 1)))
+    form, _ = _combed(hairline, knot, reach, columns, rows, lambda degrees, along: 0.0035 * ridge(degrees) * risen(along))
     # The grooves between the strands are darker.
     form.shade = np.tile(np.where(np.arange(columns + 1) % 2 == 0, 1.0, 0.80), rows)
     return form
+
+
+def drawn_back(hairline, knot, relief=0.0024, groove=0.17, volume=0.007, reach=0.92, columns=180, rows=13):
+    """Hair combed smoothly to a knot. Its strands are shallow, uneven waves in one surface, so
+    no ink lines appear between them as they do between locks. [relief] is how high the waves
+    are and [volume] how far the hair stands off the head, [groove] how much darker it is
+    between them. [folds] tells whether a hairline suits it."""
+    risen = lambda along: np.sqrt(np.sin(np.pi * np.clip(along, 0.0, 0.97)))
+    form, us = _combed(hairline, knot, reach, columns, rows, lambda degrees, along: risen(along) * (volume + relief * _waves(degrees)))
+    form.shade = np.tile(1.0 - groove * (0.5 - 0.5 * _waves(us)), rows)
+    return form
+
+
+def folds(hairline, knot):
+    """Degrees at which hair combed from this hairline to the knot would lie over itself, which
+    shows as a dark crease. It happens where the hairline runs toward the knot, as in front of
+    the ears if it reaches far down there."""
+    degrees = np.linspace(0, 180, 181)
+    toward, roots = _toward(knot), _roots(hairline, degrees)
+    across = unit(np.cross((1, 0, 0), toward))
+    flat = roots - (roots @ toward)[:, None] * toward
+    turned = np.unwrap(np.arctan2(flat @ np.cross(toward, across), flat @ across))
+    steps = np.diff(turned) * np.sign(turned[-1] - turned[0])
+    return degrees[:-1][steps <= 0]
+
+
+def _waves(degrees):
+    """Uneven strands around the head, from -1 to 1."""
+    return sum(np.sin(np.radians(degrees) * often + start) * high for often, start, high in ((17, 0.4, 0.40), (29, 1.9, 0.35), (47, 4.1, 0.25)))
+
+
+def _toward(knot):
+    return unit((np.asarray(knot, float) - MIDDLE) / ROUND)
+
+
+def _roots(hairline, degrees):
+    """Where the hair begins, as directions from the middle of a head that is made round."""
+    around, heights = np.array(hairline).T
+    turned = np.abs((degrees + 180) % 360 - 180)
+    up = np.clip((np.interp(turned, around, heights) - MIDDLE[1]) / ROUND[1], -1, 1)
+    level, angle = np.sqrt(1 - up * up), np.radians(degrees)
+    return np.stack([np.sin(angle) * level, up, -np.cos(angle) * level], axis=-1)
+
+
+def _combed(hairline, knot, reach, columns, rows, lift):
+    """A surface from the hairline to the knot, and the degrees of its columns. [lift] is how
+    far it stands off the head."""
+    toward = _toward(knot)
+
+    def surface(degrees, along):
+        root = _roots(hairline, degrees)
+        gap = np.arccos(np.clip(root @ toward, -1, 1))[:, None]
+        t = along[:, None]
+        at = (np.sin((1 - t) * gap) * root + np.sin(t * gap) * toward) / np.sin(gap)
+        return MIDDLE + at * (ROUND + 0.002 + lift(degrees, along)[:, None])
+    us = np.linspace(-180, 180, columns + 1)
+    return wrap(Pattern(us, np.linspace(0, reach, rows), "hair"), surface), us
 
 
 def short(hairline, whorl=(0.012, 0.232, 0.030)):

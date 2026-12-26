@@ -70,7 +70,7 @@ After any change to it, look at `figure.py bends <name>`: the arm hanging, on th
 | `figure` | `body`: neck, trunk, arms, hands and legs in one skin, see above. `on_trunk`: weights for what lies close to it |
 | `head` | `head`. `placed` puts hair and jewellery, modelled around the chin, onto the head |
 | `gaze` | the drawn face |
-| `hair` | `scalp`, `short`, `lock`, `ribbon`, `braided_knot`, `as_one` |
+| `hair` | `scalp`, `drawn_back`, `folds`, `short`, `lock`, `ribbon`, `braided_knot`, `as_one` |
 | `hands` | `gauntlets` (plates over a fist), `cuffs` |
 | `legs` | `creased`, `loose` and `Stockings` for `figure.body`, `leg_plates`, `boots`, `heels`, `sabatons` |
 | `armour` | `breastplate`, `gorget`, `pauldrons`, `elbows`, `bracers`, `sleeves` |
