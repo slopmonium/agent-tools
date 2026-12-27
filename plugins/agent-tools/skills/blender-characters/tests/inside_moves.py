@@ -9,7 +9,7 @@ import numpy as np
 from mathutils import Matrix, Quaternion, Vector
 
 from kit.body.body import Body
-from kit.moves import carry, ends, fidgets, fit, ground, neutral, poses, reach, read, roll, steady, strapped, untangle
+from kit.moves import carry, ends, fidgets, fit, ground, neutral, poses, reach, read, roll, steady, strapped, strides, untangle
 from kit.moves.gait import Gait
 from kit.moves.hanging import swinging
 from kit.moves.pendulum import pendulum
@@ -280,6 +280,31 @@ class Moves(unittest.TestCase):
         self.assertEqual(fidgets.look(self.rig, action), {})
         for old, new in zip(hands, read.move(self.rig, action)["frames"]):
             self.assertLess(np.abs(np.subtract(old["hand_r"][:3], new["hand_r"][:3])).max(), 0.001)
+
+    def _walked(self, **changes):
+        """How a walk bends elbows and knees, with an arm that swings from the shoulder unless told otherwise."""
+        arm = changes.pop("arm", {"hang_l": swinging(32, ahead=(-26, 16), bend=(12, 40))})
+        shape = {"stride": 1.3, "stance": 0.55, "reach": 0.33, "height": 0.86, "push": 56} | changes
+        drawn, _beyond = poses.drawn(Gait(**shape).keyed({"hold": [(0, 0)]} | arm), read.pose(self.rig), self.body, record.weapon(self.rig))
+        carry.carry(self.rig, {"walked": drawn}, clear=False)
+        return strides.look(self.rig, bpy.data.actions["walked"])
+
+    def test_a_walk_that_swings_well_has_nothing_to_tell(self):
+        bends = self._walked()
+        self.assertEqual(strides.told(bends), [])
+        self.assertEqual(bends["elbow_l"].times, 1)
+        self.assertGreater(bends["elbow_l"].most - bends["elbow_l"].least, 20)
+
+    def test_a_leg_pulled_straight_is_found(self):
+        found = strides.told(self._walked(stride=1.9, stance=0.62))
+        self.assertTrue(any(line.startswith("knee_l is pulled straight") for line in found), found)
+
+    def test_bends_are_counted_over_the_end_of_a_round(self):
+        at = np.arange(32) / 32 * 2 * np.pi
+        for times in (1, 2, 3):
+            for late in (0.0, 1.0, 4.0):
+                self.assertEqual(strides.rounds(40 + 15 * np.cos(times * at + late)), times)
+        self.assertEqual(strides.rounds(40 + 3 * np.cos(at)), 0)
 
     def test_an_elbow_that_takes_the_long_way_is_found(self):
         action = bpy.data.actions["ready"].copy()

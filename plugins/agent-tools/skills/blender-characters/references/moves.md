@@ -79,6 +79,30 @@ If someone says a walk looks stiff, look at the arms first, and at their joints 
 
 Then the leg that carries: it has to get nearly straight in the middle of its step (10 to 20 degrees at the knee). Hips that are too low make every step a creep, so raise `height` until `pose` complains or `still` finds a knee that jolts, then go 1 cm lower. Last the trunk, which stays calm: `turn` and `twist` of 8 or 9, `drop` of 5 and `bend` of 3.5 are enough for someone easy-going, with a `lag` of 0.05, so that it does not turn as one piece, and a `shrug` of 3. In keys of other moves `shrug_l` and `shrug_r` are degrees up and ahead.
 
+**Look at the leg behind too.** At the push-off it is easily pulled quite straight, to 0 degrees, for a frame or two. Then it snaps loose, by 20 to 30 degrees in one frame, which reads as a limp or a click in every step. `still` says "knee_l is pulled straight". What to change, in this order:
+
+1. More `push`, by about 10 degrees (56 in a walk, 62 to 64 in a run): the heel lifts earlier, and that lends the leg length.
+2. A shorter `stance`, by 0.01 to 0.03 (0.55 in a walk): the foot leaves the ground before it is too far behind.
+3. In a run then lower `height` 2 cm at a time until `still` is content. There was a sharp edge: 34 degrees in a frame at one height, 21 at 1.5 cm less. Go 0.7 cm further than that. In a walk do not begin with this: lowering the hips alone made the jolts larger.
+
+Afterward the knee should keep 15 to 25 degrees at the push-off.
+
+**A free arm has to be thrown by its shoulder.** Three or four keys for `left` or `hand`, led along places, look right in each picture and wrong in motion: in runs made that way the hand rose to the chest (1.14 m with the shoulder at 1.28), the elbow folded to more than 125 degrees and snapped by 14 a frame, and in walks the elbow bent twice in a round, once at each end. Take `swinging` for every free arm from the start:
+
+| | upper arm `ahead` | `bend` | `out` | others |
+|---|---|---|---|---|
+| walk, calm or in armour | -26 to 16 | 12 to 40 | 12 to 17 | `wrist=8` to 14 |
+| walk, slouching | -36 to 10 | 16 to 46 | 12 | the shoulders are far ahead already, so shift the swing back, or she seems to reach for something |
+| run | -56 to 15 | 40 to 85 | 15 to 18 | `late=0.02, gives=0.08, wrist=6` to 10 |
+
+An elbow bends once in a round and by no more than about 8 degrees in a frame. In a run the hand passes low beside the hip and comes up to the waist ahead, not to the chest. In a wide skirt or coat give `out` more, until `touch` says `clear`. `still` counts how often elbows bend, and does not mind arms that carry something.
+
+**Walk and run are seen blended**, so make them as a pair:
+
+- A weapon with two edges has to be turned alike in both. If the blade is a quarter turn further in the run, neither way is shorter, and it jumps over in every step while the two blend. Take the `flat` of the walk, turn it along the shortest way to where the run points the weapon, and use that as the `flat` of the run. Under 60 degrees apart is safe.
+- Let both feet land at the same shares of a round (`Gait` does), or legs cross in between.
+- Film the change of pace too, not only each move by itself. See "Walk and run" in engines.md for what the game has to do.
+
 `pose` says when a leg is too short. Then make `reach` or `stride` smaller, or the hips are pulled into a crouch and a run looks like a row of lunges.
 
 What a swinging hand holds goes round with `pendulum(...)` from `moves/pendulum.py`. With keys only where it turns around it stops dead there, twice in a round, and the whole walk seems to stutter.
@@ -139,7 +163,7 @@ Always in this order, `ready` before all others.
 | Command | What it does |
 |---|---|
 | `touch` | lists which parts go through each other, in which frames. A handful of faces in one frame of a fast blow is nothing. Skirts and capes are not counted |
-| `still` | lists the elbows and knees that jolt although their hand or foot hardly moves, in which frames, elbows that go all the way around the arm, and how far a planted weapon is off the ground at worst. It changes nothing |
+| `still` | lists the elbows and knees that jolt although their hand or foot hardly moves, in which frames, elbows that go all the way around the arm, in walks and runs also legs that are pulled straight and free arms that bend twice or snap, and how far a planted weapon is off the ground at worst. It changes nothing |
 | `reach` | hands slow down before the arm is straight and stay within its length. A left hand on the weapon brings the weapon closer. The first and last frames stay, so that moves still join: if one begins out of reach, change the pose before it |
 | `roll` | the weapon and fists roll the short way, and in a blow the edge leads |
 | `untangle` | moves arms and weapon apart with the smallest change that works. A minute for a short move, three or four for one of 200 frames. It saves after every move |

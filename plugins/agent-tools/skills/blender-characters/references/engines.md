@@ -44,6 +44,7 @@ var moves := FigureMoves.new(figure)                      # blows_of("slash"), p
 ## Playing moves
 
 - **Fit blows, not lengths.** Stretch the time before the blow so that it lands when the game says so. Clip and ability should not differ by more than a third, or it looks hurried.
+- **Walk and run**: blend them by speed, but do not follow the speed at once. A character of a fast game goes from walking to running speed within 3 or 4 pictures, and arms and blade are flung over in that time. Ease the share of the run over about 0.2 seconds, while the pace of the steps follows the real speed, so that feet do not slide. What to test: how far the blade turns between walk and run at the same share of a round (below 60 degrees), and between two pictures while the pace changes (below 16). A test that counts steps has to wait until the pace has settled.
 - Crossfade 0.1 seconds into an attack, 0.2 out of it. Blend the hand of a two-edged sword to whichever half turn is closer.
 - Walks and runs go by the ground covered (`stride`), so that feet do not slide.
 - A hit pause of 0.05 to 0.1 seconds, with cloth and camera shake going on, does more for a blow than another pose.
