@@ -97,6 +97,10 @@ Afterward the knee should keep 15 to 25 degrees at the push-off.
 
 An elbow bends once in a round and by no more than about 8 degrees in a frame. In a run the hand passes low beside the hip and comes up to the waist ahead, not to the chest. In a wide skirt or coat give `out` more, until `touch` says `clear`. `still` counts how often elbows bend, and does not mind arms that carry something.
 
+**A long weapon carried in a swinging hand stays nearly level.** Its tip shows every degree: a spear that tipped by 22 degrees in each round of a run looked like a seesaw, at 7 it looks carried. Keep what `pendulum` does to its `aim` that small. The forearm then has to stay out of its line, so bend that elbow less than the free one (22 to 51 degrees in a run), or the shaft goes through the forearm where the hand is ahead.
+
+**`still` saying "calm" does not mean that it looks right.** It knows nothing of a hand that rises too high, a weapon that seesaws or legs that creep. Film each walk and run from the side before calling it good, also those that nobody complained about.
+
 **Walk and run are seen blended**, so make them as a pair:
 
 - A weapon with two edges has to be turned alike in both. If the blade is a quarter turn further in the run, neither way is shorter, and it jumps over in every step while the two blend. Take the `flat` of the walk, turn it along the shortest way to where the run points the weapon, and use that as the `flat` of the run. Under 60 degrees apart is safe.
