@@ -12,7 +12,7 @@ NEAR, TURNED = 0.08, 20.0 ## metres and degrees
 
 
 def touches(job):
-    figure = [each for each in (job.model, record.shell(job.rig)) if each]
+    figure = [each for each in (job.model, not job.bare and record.shell(job.rig)) if each]
     for action in job.actions():
         job.say(f"{action.name}: {touch.told(touch.look(job.rig, figure, action))}")
 

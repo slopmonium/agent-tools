@@ -19,11 +19,11 @@ def bent(job):
 
 
 def sheet(job):
-    job.say(preview.moves(job.picture("moves.png"), [action.name for action in job.actions()], job.count, tuple(job.views), job.size))
+    job.say(preview.moves(job.picture("moves.png"), [action.name for action in job.actions()], job.count, tuple(job.views), job.size, not job.bare))
 
 
 def film(job):
-    job.say(preview.film(job.picture("moves.gif"), [action.name for action in job.actions()], tuple(job.views), job.size, pace=job.pace))
+    job.say(preview.film(job.picture("moves.gif"), [action.name for action in job.actions()], tuple(job.views), job.size, pace=job.pace, shell=not job.bare))
 
 
 def faces(job):

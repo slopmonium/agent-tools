@@ -62,7 +62,7 @@ After any change to it, look at `figure.py bends <name>`: the arm hanging, on th
 - `modelled_face`: a `FaceLook` for a face made of shapes instead of a picture, see look.md. `pieces()` then leaves out `head.head()`.
 - `companion`: a book in the left hand that can float, see moves.md.
 - `follow_ups`: moves of a combo that begin where another is cut short.
-- `shell`: a function that gives pieces, like `pieces`, for what breaks off in a fight, such as a cage or a door. It becomes a mesh of its own on the same skeleton, `<Name>_shell`, that a game can hide. Weigh what should fly off separately to different joints. `look --bare` shows the figure without it.
+- `shell`: a function that gives pieces, like `pieces`, for what breaks off in a fight, such as a cage or a door. It becomes a mesh of its own on the same skeleton, `<Name>_shell`, that a game can hide. Weigh what should fly off separately to different joints. `look`, `sheet`, `film` and `touch` show and check the figure without it if they are given `--bare`. How it moves then are moves of their own: name them `walk_bare` and so on, and give them a ready pose of their own.
 
 ## Parts there are
 

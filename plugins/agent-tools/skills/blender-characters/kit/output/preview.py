@@ -29,9 +29,9 @@ def look(path, views=("front", "half", "left", "back"), move=None, size=420, she
     return pictures.sheet(rows, path)
 
 
-def moves(path, titles, count=8, views=("half", "backhalf"), size=260):
+def moves(path, titles, count=8, views=("half", "backhalf"), size=260, shell=True):
     """Frames of each move in a row for each view, a blow always among them."""
-    camera, rows, names = _camera(size, size, TALL, LEAPING), [], []
+    camera, rows, names = _camera(size, size, TALL, LEAPING, shell), [], []
     camera.light(True)
     for title in titles:
         action, chosen = bpy.data.actions[title], _frames(title, count)
@@ -60,9 +60,9 @@ def faces(path, views=("front", "half", "left"), size=420):
     return pictures.sheet(rows, path, [f"{view} | calm, {', '.join(key.name for key in keys[1:])}" for view in views])
 
 
-def film(path, titles, views=("half", "backhalf"), size=420, rate=30, pace=1.0):
+def film(path, titles, views=("half", "backhalf"), size=420, rate=30, pace=1.0, shell=True):
     """The moves one after another. [pace] 0.5 shows them at half speed."""
-    camera, frames, names = _camera(size, size, TALL, LEAPING), [], []
+    camera, frames, names = _camera(size, size, TALL, LEAPING, shell), [], []
     camera.light(True)
     fps = bpy.context.scene.render.fps
     for title in titles:
