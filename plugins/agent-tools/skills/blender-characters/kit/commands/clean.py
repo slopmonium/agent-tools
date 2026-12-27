@@ -5,7 +5,7 @@ import numpy as np
 from kit.body.beast import Beast
 from kit.commands import beasts
 from kit.commands.job import READY, Stop
-from kit.moves import ends, fidgets, ground, reach, roll, solids, spans, steady, strapped, strides, touch, untangle
+from kit.moves import ends, fidgets, ground, reach, roll, solids, spans, steady, strapped, strides, touch, untangle, wobble
 from kit.rig import record
 
 NEAR, TURNED = 0.08, 20.0 ## metres and degrees
@@ -18,8 +18,8 @@ def touches(job):
 
 
 def restless(job):
-    """What moves although it should not: joints that fidget or take the long way around, walks with legs that snap or arms
-    that fold twice, and a planted weapon off the ground."""
+    """What moves although it should not: joints that fidget or take the long way around, walks with legs that snap, arms
+    that fold twice or a head that wobbles, and a planted weapon off the ground."""
     if isinstance(record.body(job.rig), Beast):
         beasts.restless(job)
         return
@@ -27,7 +27,7 @@ def restless(job):
         told = [f"{joint} jolts by up to {max(frames.values()) * 1000:.0f} mm in {spans.told(frames)}" for joint, frames in fidgets.look(job.rig, action).items()]
         told += [f"elbow_{side} goes all the way around the arm in {first}-{last}" for side, (first, last) in steady.circling(job.rig, action).items()]
         if "stride" in action:
-            told += strides.told(strides.look(job.rig, action))
+            told += strides.told(strides.look(job.rig, action)) + wobble.told(wobble.look(job.rig, action))
         told = told or ["joints are calm"]
         gap = ground.gap(job.rig, job.model, action)
         if gap:

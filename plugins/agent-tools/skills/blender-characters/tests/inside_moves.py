@@ -9,7 +9,7 @@ import numpy as np
 from mathutils import Matrix, Quaternion, Vector
 
 from kit.body.body import Body
-from kit.moves import carry, ends, fidgets, fit, ground, neutral, poses, reach, read, roll, steady, strapped, strides, untangle
+from kit.moves import carry, ends, fidgets, fit, ground, neutral, poses, reach, read, roll, steady, strapped, strides, untangle, wobble
 from kit.moves.gait import Gait
 from kit.moves.hanging import swinging
 from kit.moves.pendulum import pendulum
@@ -83,7 +83,7 @@ class Moves(unittest.TestCase):
             keyed = gait.keyed({"hand": [(0, (0.3, 0.8, 0.0))]})
             move, beyond = poses.drawn(keyed, read.pose(self.rig), self.body)
             self.assertEqual(move["stride"], gait.stride)
-            self.assertLess(max(far for far, _frame in beyond.values()), 0.08)
+            self.assertLess(max((far for far, _frame in beyond.values()), default=0.0), 0.08)
             for name, begin in (("ball_l", 0), ("ball_r", gait.last // 2)):
                 places = [place for _frame, place in keyed.keys[name]]
                 carrying = [places[(begin + step) % gait.last] for step in range(int(gait.stance * gait.last))]
@@ -288,6 +288,29 @@ class Moves(unittest.TestCase):
         drawn, _beyond = poses.drawn(Gait(**shape).keyed({"hold": [(0, 0)]} | arm), read.pose(self.rig), self.body, record.weapon(self.rig))
         carry.carry(self.rig, {"walked": drawn}, clear=False)
         return strides.look(self.rig, bpy.data.actions["walked"])
+
+    def test_a_head_goes_no_further_aside_than_the_hips(self):
+        for shape in ({}, {"lean": -24, "hips_lean": -10, "turn": 10}):
+            self._walked(**shape)
+            self.assertEqual(wobble.told(wobble.look(self.rig, bpy.data.actions["walked"])), [], shape)
+        self._walked(sway=0.026, bend=3.5, drop=5)
+        self.assertEqual(len(wobble.told(wobble.look(self.rig, bpy.data.actions["walked"]))), 1)
+
+    def test_what_is_held_against_the_chest_stays_there(self):
+        gait = Gait(1.4, height=0.86, lean=-24, turn=12, bend=3, nod=3)
+        keys = gait.keyed({}, carried={"hand": (0.05, 1.10, -0.25), "aim": (0.0, 0.0, -1.0)}).keys
+        at = {name: [Vector(value) for _frame, value in keys[name]] for name in ("hand", "hips", "aim")}
+        chests = [poses.turned(value).transposed() for _frame, value in keys["chest"]]
+        held = np.array([chest @ (hand - hips) for chest, hand, hips in zip(chests, at["hand"], at["hips"])])
+        looks = np.array([chest @ aim for chest, aim in zip(chests, at["aim"])])
+        self.assertLess(max(np.ptp(held, axis=0).max(), np.ptp(looks, axis=0).max()), 1e-5)
+        with self.assertRaises(ValueError):
+            gait.keyed({"hand": [(0, (0.3, 0.8, 0.0))]}, carried={"hand": (0.05, 1.10, -0.25)})
+
+    def test_a_chest_that_leans_turns_around_its_spine(self):
+        chest = [poses.turned(value) for _frame, value in Gait(1.4, lean=-30, turn=12, bend=0, nod=0).keyed({}).keys["chest"]]
+        up = np.array([turn @ Vector((0, 1, 0)) for turn in chest])
+        self.assertLess(np.ptp(up, axis=0).max(), 1e-5)
 
     def test_a_walk_that_swings_well_has_nothing_to_tell(self):
         bends = self._walked()

@@ -17,8 +17,9 @@ and 2.6 to 3.2 when they run. Shorter strides shuffle."""
 from dataclasses import dataclass
 
 import numpy as np
+from mathutils import Vector
 
-from kit.moves.poses import Keyed
+from kit.moves.poses import Keyed, turned, turned_by
 
 HEEL = 0.11 ## how far the heel of an adult is behind the ball of the foot, in metres
 PULL = 0.4 ## how much of its speed a foot keeps when it leaves the ground. More would overstretch the leg
@@ -45,8 +46,9 @@ class Gait:
     twist: float = 7.0
     turn: float = 8.0
     drop: float = 3.0
-    ## Degrees that the chest bends to the side, over the leg that carries.
-    bend: float = 2.5
+    ## Degrees that the chest bends to the side, over the leg that carries. It takes the head along: more than
+    ## about 2, or much sway, and the figure tips from side to side like a metronome.
+    bend: float = 1.5
     ## Degrees that hips, chest and head lean, positive is back, and how much the chest nods at a step.
     hips_lean: float = -2.0
     lean: float = -3.0
@@ -77,6 +79,9 @@ class Gait:
         """[others] are keys for the arms and whatever else goes along. [carried] are places and
         directions that go with the chest, as {"left": place, "left_aim": direction}, or keys of
         them for every frame, as from pendulum()."""
+        twice = set(others) & set(carried or {})
+        if twice:
+            raise ValueError(f"Carried by the chest, and also given keys of their own: {', '.join(sorted(twice))}")
         at = np.arange(self.last) / self.last
         round_, late, later = 2 * np.pi * at, 2 * np.pi * (at - self.lag), 2 * np.pi * (at - 3 * self.lag)
         down = np.cos(2 * (round_ - 2 * np.pi * self.lowest))
@@ -84,7 +89,7 @@ class Gait:
         keys = {
             "hips": self._listed(-self.sway * np.sin(round_), self.height - self.bounce * down, self.forward + 0 * at),
             "pelvis": self._listed(self.hips_lean + 0 * at, self.aside - self.twist * np.cos(round_), -self.drop * np.sin(round_)),
-            "chest": self._listed(self.lean - self.nod * nod, self.aside + self.turn * np.cos(late), self.bend * np.sin(late)),
+            "chest": self._chest(self.lean - self.nod * nod, self.turn * np.cos(late), self.bend * np.sin(late)),
             "head": self._listed(self.head + 0.6 * self.nod * np.cos(2 * (later - 2 * np.pi * self.lowest)), self.follow * self.turn * np.cos(later), self.follow * self.bend * np.sin(later)),
         }
         if self.shrug:
@@ -98,15 +103,21 @@ class Gait:
             keys[f"ball_{side}"], keys[f"sole_{side}"] = list(enumerate(ball)), list(enumerate(sole))
         return Keyed(self.last, keys=keys | others, loop=True, stride=self.stride, main=list(range(0, self.last + 1, 4)))
 
+    def _chest(self, leans, turns, bends):
+        """The chest turns around the spine, however far that leans. Around an upright line the head would swing out."""
+        aside = turned((0.0, self.aside, 0.0))
+        return [(frame, turned_by(aside @ turned((lean, 0.0, 0.0)) @ turned((0.0, turn, bend)))) for frame, (lean, turn, bend) in enumerate(zip(leans, turns, bends))]
+
     def _with_chest(self, name, value, keys):
-        """A direction turns with the chest. A place also goes where the hips go."""
+        """A direction turns with the chest, from how that is on average. A place also goes where the hips go."""
         moves_too, result = not name.endswith(("aim", "flat")), []
         each = dict(value) if isinstance(value, list) else dict.fromkeys(range(self.last), value)
-        for (frame, (_pitch, turn, _bend)), (_frame, hips) in zip(keys["chest"], keys["hips"]):
-            angle = np.radians(turn - self.aside)
-            x, y, z = each[frame]
-            x, z = x * np.cos(angle) + z * np.sin(angle), z * np.cos(angle) - x * np.sin(angle)
-            result.append((frame, (x + hips[0], y + hips[1] - self.height, z + hips[2] - self.forward) if moves_too else (x, y, z)))
+        middle = turned((self.lean, self.aside, 0.0)).transposed()
+        hips_middle = Vector((0.0, self.height, self.forward))
+        for (frame, chest), (_frame, hips) in zip(keys["chest"], keys["hips"]):
+            further = turned(chest) @ middle
+            at = Vector(each[frame])
+            result.append((frame, tuple(further @ (at - hips_middle) + Vector(hips) if moves_too else further @ at)))
         return result
 
     def _listed(self, *parts):

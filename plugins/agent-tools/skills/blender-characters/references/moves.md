@@ -77,7 +77,7 @@ A move that travels, such as a leap back before a charge, takes `"away": [(0, (0
 
 If someone says a walk looks stiff, look at the arms first, and at their joints instead of their hands. Measure the elbow over a round: if it bends by less than 25 degrees between its straightest and most bent, the arm is one stiff piece, and whatever the trunk does then looks as if it threw that piece around. Turning the trunk more makes it worse. Pose the arm by its joints, with `"hang_l": swinging(32, ahead=(-28, 20), bend=(8, 50), out=11, wrist=14)` from `moves/hanging.py`: the shoulder swings, the elbow gives way later, and the wrist comes last. A run takes about `ahead=(-56, 26), bend=(36, 98), out=15`. An arm that carries something swings less, and what it holds still points where `aim` says. Turn that a little outwards behind, or `untangle` bends the whole swing around the hip.
 
-Then the leg that carries: it has to get nearly straight in the middle of its step (10 to 20 degrees at the knee). Hips that are too low make every step a creep, so raise `height` until `pose` complains or `still` finds a knee that jolts, then go 1 cm lower. Last the trunk, which stays calm: `turn` and `twist` of 8 or 9, `drop` of 5 and `bend` of 3.5 are enough for someone easy-going, with a `lag` of 0.05, so that it does not turn as one piece, and a `shrug` of 3. In keys of other moves `shrug_l` and `shrug_r` are degrees up and ahead.
+Then the leg that carries: it has to get nearly straight in the middle of its step (10 to 20 degrees at the knee). Hips that are too low make every step a creep, so raise `height` until `pose` complains or `still` finds a knee that jolts, then go 1 cm lower. Last the trunk, which stays calm: `turn` and `twist` of 8 or 9, `drop` of 5 and `bend` of 1.2 are enough for someone easy-going, with a `lag` of 0.05, so that it does not turn as one piece, and a `shrug` of 3. In keys of other moves `shrug_l` and `shrug_r` are degrees up and ahead.
 
 **Look at the leg behind too.** At the push-off it is easily pulled quite straight, to 0 degrees, for a frame or two. Then it snaps loose, by 20 to 30 degrees in one frame, which reads as a limp or a click in every step. `still` says "knee_l is pulled straight". What to change, in this order:
 
@@ -96,6 +96,10 @@ Afterward the knee should keep 15 to 25 degrees at the push-off.
 | run | -56 to 15 | 40 to 85 | 15 to 18 | `late=0.02, gives=0.08, wrist=6` to 10 |
 
 An elbow bends once in a round and by no more than about 8 degrees in a frame. In a run the hand passes low beside the hip and comes up to the waist ahead, not to the chest. In a wide skirt or coat give `out` more, until `touch` says `clear`. `still` counts how often elbows bend, and does not mind arms that carry something.
+
+**The head hardly goes from side to side.** The hips shift 3 to 4 cm in all over the foot that carries, and the spine makes up for it, so the head goes no further than they do. A chest that leans over each leg throws the head instead, and the figure tips like a metronome: with `sway=0.026, bend=3.5` the head went 8.4 cm. Take `sway` of 0.015 to 0.018 and `bend` of 1 to 1.5, in a run 0.011 to 0.014 and 1.5. Only a prowler may take a little more. This does not make a walk stiff: looseness comes from `twist` and `turn` against each other, `drop`, `lag` and the arms. `still` tells when a head goes too far. Look from the front too: `width` below about 0.045 puts the feet on one line, as on a catwalk, and 0.055 to 0.06 suits a man or somebody sturdy.
+
+Whatever is held against the chest belongs in `carried`, which takes it along with the chest, not into the other keys as well.
 
 **A long weapon carried in a swinging hand stays nearly level.** Its tip shows every degree: a spear that tipped by 22 degrees in each round of a run looked like a seesaw, at 7 it looks carried. Keep what `pendulum` does to its `aim` that small. The forearm then has to stay out of its line, so bend that elbow less than the free one (22 to 51 degrees in a run), or the shaft goes through the forearm where the hand is ahead.
 
@@ -167,7 +171,7 @@ Always in this order, `ready` before all others.
 | Command | What it does |
 |---|---|
 | `touch` | lists which parts go through each other, in which frames. A handful of faces in one frame of a fast blow is nothing. Skirts and capes are not counted |
-| `still` | lists the elbows and knees that jolt although their hand or foot hardly moves, in which frames, elbows that go all the way around the arm, in walks and runs also legs that are pulled straight and free arms that bend twice or snap, and how far a planted weapon is off the ground at worst. It changes nothing |
+| `still` | lists the elbows and knees that jolt although their hand or foot hardly moves, in which frames, elbows that go all the way around the arm, in walks and runs also legs that are pulled straight, free arms that bend twice or snap and a head that goes too far from side to side, and how far a planted weapon is off the ground at worst. It changes nothing |
 | `reach` | hands slow down before the arm is straight and stay within its length. A left hand on the weapon brings the weapon closer. The first and last frames stay, so that moves still join: if one begins out of reach, change the pose before it |
 | `roll` | the weapon and fists roll the short way, and in a blow the edge leads |
 | `untangle` | moves arms and weapon apart with the smallest change that works. A minute for a short move, three or four for one of 200 frames. It saves after every move |
