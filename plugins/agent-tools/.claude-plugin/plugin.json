@@ -1,6 +1,6 @@
 {
   "name": "agent-tools",
-  "version": "0.17.4",
+  "version": "0.17.5",
   "description": "Shared skills and reference docs for use across any repository",
   "author": { "name": "slopmonium" }
 }
