@@ -22,12 +22,14 @@ def falling_to(places):
     return lambda at: around_(np.asarray(at, float) % 360)[0]
 
 
-def gown_sheet(bulk, length=1.0, title="skirt"):
+def gown_sheet(bulk, length=1.0, title="skirt", columns=10):
     """Joints that swing a long skirt. [length] 1 ends at the calves. They are close enough together
-    for a game to drape it over the legs."""
+    for a game to drape it over the legs. A leg that is lifted high, as in a run, needs more
+    [columns]: straight between two that are far apart, cloth would go through the thigh."""
+    step = 360.0 / columns
     b = bulk
     rows = [(0.02, 0.130 * b, 0.108 * b, 0.0), (-0.15, 0.162 * b, 0.144 * b, 0.0), (-0.33, 0.195 * b, 0.186 * b, 0.008), (-0.525, 0.230 * b, 0.230 * b, 0.022), (-0.72, 0.262 * b, 0.268 * b, 0.040)]
-    return Sheet(title, "hips", [18.0 + 36.0 * column for column in range(10)], [(HIP_HEIGHT + 0.02 + (height - 0.02) * length, *rest) for height, *rest in rows], True)
+    return Sheet(title, "hips", [step * (column + 0.5) for column in range(columns)], [(HIP_HEIGHT + 0.02 + (height - 0.02) * length, *rest) for height, *rest in rows], True)
 
 
 def gown(bulk, sheet, hem, start=0.0, end=360.0, stuff="cloth", inside="lining", border="trim", band=None, folds=11, out=0.0, flare=1.0, thick=0.006, seed=0.0, emblem=None, emblem_at=(0.5, 0.62), emblem_size=(0.07, 0.16), emblem_stuff="trim", columns=57, shade=1.0):
